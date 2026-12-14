@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a1210">
+  <meta name="description" content="Aaradhana in Dharmapuri helps you plan events, wedding photography, cinematic films, drone coverage, LED walls, invitations and custom photo frames.">
+  <title>Aaradhana | Photography &amp; Events in Dharmapuri</title>
+  <link rel="icon" href="assets/aaradhana-gold.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+  <script src="invitations.js" defer></script>
+</head>
+<body>
+  <dialog id="studio-intro" aria-label="Aaradhana Groups of Company">
+    <div class="intro-embers" aria-hidden="true"></div>
+    <div class="intro-lockup" aria-hidden="true">
+      <div class="intro-title">
+        <span>Aaradhana</span>
+        <img alt="" fetchpriority="high">
+      </div>
+      <div class="intro-flare"></div>
+      <p>Groups of Company</p>
+    </div>
+    <button type="button" class="intro-skip">Skip intro <span aria-hidden="true">»</span></button>
+    <button type="button" class="intro-sound" hidden>Play with sound</button>
+  </dialog>
+  <script>
+    // Open before the first paint. Direct section links go straight to their destination.
+    (() => {
+      const intro = document.getElementById("studio-intro");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      if (reduced.matches || !intro.showModal || (location.hash && location.hash !== "#home")) return;
+
+      const title = intro.querySelector("img");
+      const soundButton = intro.querySelector(".intro-sound");
+      const sound = new Audio("assets/intro-impact.mp3");
+      const dismiss = () => {
+        sound.pause();
+        intro.close();
+      };
+      async function playSound() {
+        try {
+          await sound.play();
+          soundButton.textContent = "Mute";
+        } catch (error) {
+          if (error.name !== "NotAllowedError") return;
+          soundButton.textContent = "Play with sound";
+        }
+        soundButton.hidden = false;
+      }
+      const start = () => {
+        if (!intro.open || intro.classList.contains("playing")) return;
+        clearTimeout(fallback);
+        intro.classList.toggle("title-loaded", title.naturalWidth > 0);
+        intro.classList.add("playing");
+        playSound();
+      };
+      intro.showModal();
+      intro.querySelector(".intro-skip").addEventListener("click", dismiss);
+      soundButton.addEventListener("click", () => {
+        if (!sound.paused) {
+          sound.muted = !sound.muted;
+          soundButton.textContent = sound.muted ? "Unmute" : "Mute";
+          return;
+        }
+        // A user gesture can unlock audio. Restart the title and its impact together.
+        soundButton.hidden = true;
+        intro.classList.remove("playing");
+        void intro.offsetWidth;
+        clearTimeout(deadline);
+        deadline = setTimeout(dismiss, 3400);
+        start();
+      });
+      intro.addEventListener("animationend", event => {
+        if (event.target === intro) dismiss();
+      });
+      reduced.addEventListener("change", dismiss);
+      window.addEventListener("hashchange", dismiss);
+      // Bound the wait even if the title file or animations are unavailable.
+      const fallback = setTimeout(start, 800);
+      let deadline = setTimeout(dismiss, 3900);
+      intro.addEventListener("close", () => {
+        sound.pause();
+        clearTimeout(fallback);
+        clearTimeout(deadline);
+        reduced.removeEventListener("change", dismiss);
+        window.removeEventListener("hashchange", dismiss);
+        intro.remove();
+      }, { once: true });
+      title.src = "assets/aaradhana-title.webp";
+      title.decode().then(start, start);
+    })();
+  </script>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 4 13C-2 6 7 0 12 7 17 0 26 6 20 13Z"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18 M10 12a2 2 0 1 1 4 0 2 2 0 0 1-4 0 M18 4a2 2 0 1 1 4 0 2 2 0 0 1-4 0"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M7 5h3v14H7z M14 5h3v14h-3z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="diagonal" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="stage" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M9 21h6m-3-4v4"/></symbol>
+    <symbol id="envelope" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="m6 16 5-5 5 5h2"/><circle cx="16" cy="8" r="1"/></symbol>
+    <symbol id="wa" viewBox="0 0 24 24"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.5L3.5 20.5l1.2-4.3a8.5 8.5 0 1 1 15.8-4.5Z"/><path stroke="none" fill="currentColor" d="M9 7.4c.2 0 .4.1.5.4l.8 1.8c.1.3 0 .5-.2.7l-.5.6c.6 1.4 1.8 2.5 3.2 3.1l.6-.7c.2-.3.5-.3.8-.2l1.8.8c.3.2.4.4.3.7-.2 1-1.2 1.7-2.2 1.6-3.6-.4-6.5-3.6-6.8-6.5-.1-1 .7-2.3 1.8-2.3Z"/></symbol>
+  </svg>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#home"><img src="assets/aaradhana-gold.png" alt="Aaradhana" width="750" height="148"><span>Group of Companies</span></a>
+      <nav id="navigation" aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#glass">Glass gallery</a>
+        <a href="#services">Services</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#events">Events</a>
+        <a href="#frames">Frames</a>
+        <a href="#about">About</a>
+      </nav>
+      <a class="button header-cta" href="#contact">Plan your event <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+      <button class="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>
+    </div>
+    <div class="page-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" id="home" aria-labelledby="hero-title">
+      <div class="hero-media">
+        <img class="hero-image is-current" aria-hidden="false" src="assets/celebration.webp" alt="A couple laughing under a shower of wedding petals" fetchpriority="high" width="1774" height="887">
+        <img class="hero-image" aria-hidden="true" src="assets/hills.webp" alt="A couple walking through the hills at sunrise">
+        <img class="hero-image" aria-hidden="true" src="assets/dance.webp" alt="A first dance under sparklers">
+      </div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow hero-kicker">Photography &amp; Event Management</p>
+          <h1 id="hero-title"><span>Your story,</span> <span><em>in every frame.</em></span></h1>
+          <p>Wedding photography, cinematic films and unforgettable celebrations, crafted in Dharmapuri, Tamil Nadu.</p>
+          <div class="actions">
+            <a class="button button-gold" href="#services">Explore services <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+            <button class="watch" type="button"><span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg></span>Play showreel</button>
+          </div>
+        </div>
+      </div>
+      <div class="wrap hero-footer">
+        <div class="hero-gallery" aria-label="Featured photography">
+          <button type="button" class="round previous" aria-label="Previous featured image"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" class="round next" aria-label="Next featured image"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <span id="slide-caption" aria-live="polite">01</span><span class="timeline"></span><span>03</span>
+        </div>
+        <a class="scroll-link" href="#glass">Scroll to explore</a>
+        <div class="thumbs">
+          <button aria-label="Wedding portrait" aria-pressed="true"><img src="assets/celebration.webp" alt=""></button>
+          <button aria-label="Pre-wedding shoot" aria-pressed="false"><img src="assets/hills.webp" alt=""></button>
+          <button aria-label="Reception dance" aria-pressed="false"><img src="assets/dance.webp" alt=""></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="glass" class="dark" aria-labelledby="glass-title">
+      <div class="hgg-root">
+        <canvas class="hgg-canvas" aria-hidden="true"></canvas>
+        <button type="button" class="hgg-still" aria-label="Next portrait" hidden>
+          <img src="assets/photography.webp" alt="Bridal portrait" loading="lazy">
+        </button>
+        <div class="hgg-copy wrap">
+          <div>
+            <p class="eyebrow">The interactive collection</p>
+            <h2 id="glass-title">Portraits <em>under glass.</em></h2>
+            <p class="hgg-description">Drag to explore. Tap the glass to reveal another photograph.</p>
+          </div>
+          <div class="hgg-controls">
+            <span aria-live="polite">Bridal portrait</span>
+            <div>
+              <button type="button" class="button button-outline">Reveal next photo</button>
+              <button type="button" class="hgg-pause">Pause motion</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section services" id="services" aria-labelledby="services-title">
+      <div class="wrap">
+        <div class="section-heading split-heading" data-reveal>
+          <div><p class="eyebrow">Our services</p><h2 id="services-title">From the first invite<br><em>to the final frame.</em></h2></div>
+          <p>Start with a portrait session or plan a full weekend of celebrations. Explore the people, places and details we can capture together.</p>
+        </div>
+        <div class="studio-links" data-reveal>
+          <a href="#film">Wedding films &#8600;</a>
+          <a href="#sessions">Portrait sessions &#8600;</a>
+          <a href="#glass">Glass gallery &#8598;</a>
+          <a href="#albums">Photo albums &#8600;</a>
+          <a href="#designs">Invitation designs &#8600;</a>
+          <a href="#collections">Coverage options &#8600;</a>
+        </div>
+        <div class="service-grid">
+          <a class="service-card" href="#photography" data-reveal><div class="card-image"><img src="assets/photography.webp" alt="" loading="lazy" width="632" height="623"></div><div class="card-copy"><div><h3>Photography &amp; Film</h3><p>Candid portraits, cinematic films and aerial coverage.</p></div><span class="round"><svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></div></a>
+          <a class="service-card" href="#events" data-reveal><div class="card-image"><img src="assets/led.webp" alt="" loading="lazy" width="632" height="623"></div><div class="card-copy"><div><h3>Event Production</h3><p>Stage design, LED walls, lighting and coordination.</p></div><span class="round"><svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></div></a>
+          <a class="service-card" href="#invitations" data-reveal><div class="card-image"><img src="assets/invitations.webp" alt="" loading="lazy" width="631" height="623"></div><div class="card-copy"><div><h3>Wedding Invitations</h3><p>Tamil wedding cards, premium prints and digital invites.</p></div><span class="round"><svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></div></a>
+          <a class="service-card" href="#frames" data-reveal><div class="card-image"><img src="assets/frames.webp" alt="" loading="lazy" width="631" height="623"></div><div class="card-copy"><div><h3>Custom Photo Frames</h3><p>Tabletop keepsakes, statement portraits and collages.</p></div><span class="round"><svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></div></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="designs" class="dark" aria-labelledby="designs-title">
+      <div class="stellar">
+        <div class="wrap design-header">
+          <div>
+            <p class="eyebrow">Invitation studio</p>
+            <h2 id="designs-title">Find your <em>signature style.</em></h2>
+            <p id="design-hint">Drag to rotate the collection. Select a cover to see the details.</p>
+          </div>
+          <div class="design-tools">
+            <button type="button" data-mode="orbit" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#orbit"/></svg> 3D</button>
+            <button type="button" data-mode="grid" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#grid"/></svg> All designs</button>
+            <button type="button" data-mode="saved" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#heart"/></svg> <span>Saved (0)</span></button>
+          </div>
+        </div>
+        <div class="stellar-space">
+          <canvas aria-hidden="true"></canvas>
+          <div class="card-layer" aria-hidden="true"></div>
+        </div>
+        <div class="design-navigation">
+          <button type="button" class="round previous" aria-label="Previous design"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" class="design-current" aria-live="off">Temple Crimson &#8599;</button>
+          <button type="button" class="round next" aria-label="Next design"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <div class="design-zoom">
+            <button type="button" class="round" aria-label="Pause rotation" id="rotation"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+            <button type="button" class="round" aria-label="Zoom out" id="zoom-out"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+            <button type="button" class="round" aria-label="Zoom in" id="zoom-in"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div class="wrap design-grid" hidden>
+          <button type="button" data-design="temple-crimson"><img src="assets/invitations/temple-crimson.webp" alt="" loading="lazy">Temple Crimson</button>
+          <button type="button" data-design="peach-blossom"><img src="assets/invitations/peach-blossom.webp" alt="" loading="lazy">Peach Blossom</button>
+          <button type="button" data-design="midnight-sky"><img src="assets/invitations/midnight-sky.webp" alt="" loading="lazy">Midnight Sky</button>
+          <button type="button" data-design="sage-leaves"><img src="assets/invitations/sage-leaves.webp" alt="" loading="lazy">Sage Leaves</button>
+          <button type="button" data-design="marigold-arch"><img src="assets/invitations/marigold-arch.webp" alt="" loading="lazy">Marigold Arch</button>
+          <button type="button" data-design="lotus-pond"><img src="assets/invitations/lotus-pond.webp" alt="" loading="lazy">Lotus Pond</button>
+          <button type="button" data-design="emerald-peacock"><img src="assets/invitations/emerald-peacock.webp" alt="" loading="lazy">Emerald Peacock</button>
+          <button type="button" data-design="ivory-bow"><img src="assets/invitations/ivory-bow.webp" alt="" loading="lazy">Ivory Bow</button>
+          <button type="button" data-design="wisteria"><img src="assets/invitations/wisteria.webp" alt="" loading="lazy">Wisteria</button>
+          <button type="button" data-design="noir-deco"><img src="assets/invitations/noir-deco.webp" alt="" loading="lazy">Noir Deco</button>
+          <button type="button" data-design="terracotta-mandala"><img src="assets/invitations/terracotta-mandala.webp" alt="" loading="lazy">Terracotta Mandala</button>
+          <button type="button" data-design="coastal-palms"><img src="assets/invitations/coastal-palms.webp" alt="" loading="lazy">Coastal Palms</button>
+          <p hidden>Open a design and select the heart to save it here.</p>
+        </div>
+        <dialog class="design-modal" aria-labelledby="design-name">
+          <article>
+            <button type="button" class="round dismiss" aria-label="Close invitation"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+            <img alt="">
+            <h3 id="design-name"></h3>
+            <div class="design-actions">
+              <button type="button" class="button button-gold">Enquire about this design</button>
+              <a class="round" download aria-label="Download invitation sample" title="Download sample"><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+              <button type="button" class="round" aria-label="Save invitation" aria-pressed="false" title="Save invitation"><svg class="icon" aria-hidden="true"><use href="#heart"/></svg></button>
+            </div>
+          </article>
+        </dialog>
+      </div>
+    </section>
+
+    <section class="gallery dark" id="gallery" aria-labelledby="gallery-title">
+      <div class="gallery-pin">
+        <div class="wrap split-heading" data-reveal>
+          <div><p class="eyebrow">The gallery</p><h2 id="gallery-title">A day <em>in pictures.</em></h2></div>
+          <p>From morning rituals to the last dance, explore a sample wedding story. Select any photograph to see it in full.</p>
+        </div>
+        <div class="gallery-window">
+          <div class="gallery-track">
+            <button class="print" type="button"><img src="assets/hills.webp" loading="lazy" alt="Couple walking on a misty mountain ridge"><span>Before the wedding <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></button>
+            <button class="print" type="button"><img src="assets/haldi.webp" loading="lazy" alt="Bride surrounded by friends and marigold petals"><span>The haldi <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></button>
+            <button class="print" type="button"><img src="assets/photography.webp" loading="lazy" alt="A bridal portrait in warm lamplight"><span>Getting ready <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></button>
+            <button class="print" type="button"><img src="assets/ritual.webp" loading="lazy" alt="Hands clasped during a wedding ritual"><span>The ceremony <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></button>
+            <button class="print" type="button"><img src="assets/wedding-hero.webp" loading="lazy" alt="Newlyweds seated together at the mandap"><span>A quiet moment <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></button>
+            <button class="print" type="button"><img src="assets/dance.webp" loading="lazy" alt="The couple dancing under sparklers"><span>The reception <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></span></button>
+          </div>
+        </div>
+        <div class="wrap gallery-meter" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="section photography" id="photography" aria-labelledby="photography-title">
+      <div class="wrap feature-grid">
+        <figure class="feature-image photo-feature" data-parallax data-reveal>
+          <img class="parallax-layer" src="assets/photography.webp" alt="Illustrative bridal portrait in a red silk saree" loading="lazy" width="632" height="623">
+          <figcaption>Candid photography &amp; cinematic films</figcaption>
+        </figure>
+        <div class="feature-copy" data-reveal>
+          <p class="eyebrow">Photography &amp; film</p>
+          <h2 id="photography-title">The day, <em>as it felt.</em></h2>
+          <p>From quiet rituals to a packed dance floor, plan coverage around the people and moments you want to remember.</p>
+          <div class="accordion">
+            <details open><summary>Candid &amp; traditional photography</summary><p>Unscripted moments, traditional ritual coverage, family portraits, engagement sessions and pre-wedding shoots.</p></details>
+            <details><summary>Advanced cameras &amp; multi-camera films</summary><p>Discuss 4K coverage, full-frame cameras, gimbal movement and dedicated ceremony audio. Choose a highlights edit, fuller ceremony coverage or both.</p></details>
+            <details><summary>Albums, portraits &amp; edits</summary><p>Choose photos for wedding albums, wall portraits and family gifts. Ask about teaser edits and short vertical clips for sharing.</p></details>
+          </div>
+          <a class="text-link" href="#contact" data-enquiry="photography">Plan your coverage <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="film" class="film dark" aria-labelledby="film-title">
+      <div class="film-stage">
+        <video poster="assets/hills.webp" preload="none" muted playsinline aria-hidden="true"></video>
+        <div class="wrap film-copy" data-reveal>
+          <p class="eyebrow">A wedding in motion</p>
+          <h2 id="film-title">From sunrise <em>to the last dance.</em></h2>
+          <div class="film-track" aria-hidden="true"></div>
+          <div class="film-bottom">
+            <span id="scene-label">A morning in the hills</span>
+            <button type="button" class="button button-outline" id="screening">Watch the full reel <span aria-hidden="true">&#9654;</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="production dark" aria-label="Cameras, drone and LED production">
+      <div class="wrap equipment">
+        <div class="equipment-images" aria-hidden="true">
+          <img src="assets/camera.webp" alt="" loading="lazy">
+          <img src="assets/drone.webp" alt="" loading="lazy">
+          <img src="assets/corporate.webp" alt="" loading="lazy">
+        </div>
+        <div class="equipment-chapters">
+          <article data-reveal>
+            <img src="assets/camera.webp" alt="Cinema camera with external monitor" loading="lazy">
+            <p class="eyebrow">Camera &amp; sound</p>
+            <h2>More than <em>one angle.</em></h2>
+            <p>Keep one camera on the ceremony while a second follows your family’s reactions. A roaming gimbal camera can follow the procession from the entrance to the stage.</p>
+            <ul><li>Full-frame portraits and 4K video</li><li>Wireless microphones for speeches and vows</li><li>Short reels, highlight edits and full ceremony films</li></ul>
+            <a class="text-link" href="#contact" data-enquiry="photography">Plan your film <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+          </article>
+          <article id="drone" data-reveal>
+            <img src="assets/drone.webp" alt="Camera drone above sunlit hills" loading="lazy">
+            <p class="eyebrow">Drone photography &amp; video</p>
+            <h2>A wider <em>perspective.</em></h2>
+            <p>Open your film with the hills around your venue. Follow the outdoor procession, then pull back to reveal the entire celebration as the lights come on.</p>
+            <p>We’ll check the venue, weather and flight permissions before planning aerial coverage.</p>
+            <a class="text-link" href="#contact" data-enquiry="drone">Discuss aerial coverage <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+          </article>
+          <article id="led" data-reveal>
+            <img src="assets/corporate.webp" alt="Wide LED wall with gold and blue graphics" loading="lazy">
+            <p class="eyebrow">LED walls &amp; displays</p>
+            <h2>Every seat, <em>a clear view.</em></h2>
+            <p>Give the back row a close-up of the ceremony. We can plan screen positions around the hall layout, stage width and sightlines.</p>
+            <ul><li>Live camera feeds and side screens</li><li>Motion backdrops, presentations and photo montages</li><li>Illuminated name boards and welcome signs</li></ul>
+            <a class="text-link" href="#contact" data-enquiry="led">Plan your display <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="aerial dark" aria-labelledby="venue-title" data-parallax>
+      <img class="parallax-layer" src="assets/aerial-venue.webp" alt="Garden venue illuminated at dusk" loading="lazy" width="1400" height="933">
+      <div class="wrap aerial-inner" data-reveal>
+        <p class="eyebrow">Venue planning</p>
+        <h2 id="venue-title">From an open lawn <br><em>to an evening under lights.</em></h2>
+        <p>Map the guest entrance, seating, mandap and dining areas. Plan how the space will change from a daylight ceremony to an evening reception.</p>
+        <a class="button button-outline" href="#contact" data-enquiry="events">Discuss your venue <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+      </div>
+    </section>
+
+    <section class="section events" id="events" aria-labelledby="events-title">
+      <div class="wrap">
+        <div class="section-heading split-heading" data-reveal>
+          <div><p class="eyebrow">Event management &amp; production</p><h2 id="events-title">Bring the room <em>to life.</em></h2></div>
+          <p>Plan the stage, the screens and the details that keep your programme moving. Explore ideas for your type of event.</p>
+        </div>
+        <div role="group" class="event-tabs" aria-label="Choose an event type" data-reveal>
+          <button type="button" data-event="wedding" aria-pressed="true" aria-controls="event-panel">Weddings &amp; receptions</button>
+          <button type="button" data-event="engagement" aria-pressed="false" aria-controls="event-panel">Engagements</button>
+          <button type="button" data-event="family" aria-pressed="false" aria-controls="event-panel">Family celebrations</button>
+          <button type="button" data-event="corporate" aria-pressed="false" aria-controls="event-panel">Corporate &amp; launches</button>
+          <button type="button" data-event="social" aria-pressed="false" aria-controls="event-panel">Social &amp; cultural</button>
+        </div>
+        <div class="event-panel" id="event-panel" data-reveal>
+          <div class="event-image"><img src="assets/led.webp" alt="Illustrative reception stage with a large LED backdrop" width="632" height="623" loading="lazy"></div>
+          <div class="event-copy">
+            <h3 aria-live="polite">Weddings &amp; receptions</h3>
+            <p>Give each ceremony its own setting, then turn the mandap into a reception stage while guests move to dinner.</p>
+            <ul><li>Mandap styling, floral backdrops and guest welcome displays</li><li>Entrance lighting, couple slideshows and live camera feeds</li><li>Sound, entertainment cues and on-the-day coordination</li></ul>
+            <a class="text-link" href="#contact" data-enquiry="events">Discuss your event <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+          </div>
+        </div>
+        <div class="programme" data-reveal>
+          <p class="eyebrow">Sample programme</p>
+          <ol id="programme-list"></ol>
+        </div>
+        <div class="production-grid">
+          <article data-reveal><svg class="icon" aria-hidden="true"><use href="#stage"/></svg><h3>LED Walls &amp; Light Boards</h3><p>Plan LED backdrop sizing, branded playback, live feeds and illuminated welcome signage around the venue and viewing distance.</p><a class="text-link" href="#contact" data-enquiry="led">Enquire about displays <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a></article>
+          <article data-reveal><svg class="icon" aria-hidden="true"><use href="#camera"/></svg><h3>Lighting, Sound &amp; Media</h3><p>Discuss ambient lighting, stage lighting, microphones, PA, media playback and multi-camera coverage for your programme.</p></article>
+          <article data-reveal><svg class="icon" aria-hidden="true"><use href="#envelope"/></svg><h3>Planning &amp; Coordination</h3><p>Coordinate guest arrivals, catering, vendor access and entertainment around a single event schedule.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="sessions" class="sessions section" aria-labelledby="session-title">
+      <div class="wrap feature-grid">
+        <div class="feature-copy" data-reveal>
+          <p class="eyebrow">Portrait sessions</p>
+          <h2 id="session-title">Life beyond <em>the wedding.</em></h2>
+          <div class="session-choices" role="group" aria-label="Photo session">
+            <button aria-pressed="true" aria-controls="session-result">Family portraits</button>
+            <button aria-pressed="false" aria-controls="session-result">First birthdays</button>
+            <button aria-pressed="false" aria-controls="session-result">Personal portraits</button>
+          </div>
+          <div id="session-result" aria-live="polite">
+            <p>Bring the grandparents, pick a favourite outdoor spot and leave room for play. We&#8217;ll mix relaxed group portraits with little moments between generations.</p>
+            <p>Choose a morning or late afternoon for soft outdoor light.</p>
+          </div>
+          <a class="text-link" href="#contact" data-enquiry="portraits">Plan this session &#8599;</a>
+        </div>
+        <figure class="feature-image" data-reveal data-parallax>
+          <img class="parallax-layer" src="assets/family.webp" alt="A family sharing a laugh in the garden" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <section class="section frame-section" id="frames" aria-labelledby="frames-title">
+      <div class="wrap frame-grid">
+        <div class="frame-stage" data-reveal>
+          <div id="frame-preview" class="frame-preview" data-finish="wood" aria-hidden="true"><img src="assets/wedding-hero.webp" alt="" loading="lazy" width="1536" height="1024"></div>
+          <p id="preview-label" aria-live="polite">8 × 10 in · Classic wood</p>
+        </div>
+        <div class="frame-copy" data-reveal>
+          <p class="eyebrow">Interactive frame preview</p>
+          <h2 id="frames-title">Find your <em>perfect frame.</em></h2>
+          <p>Preview a size and finish for your favourite portrait, family photo or gift. Size and finish availability can be confirmed with our studio.</p>
+          <div class="preview-tools">
+            <label class="text-link">Try your own photo <svg class="icon" aria-hidden="true"><use href="#picture"/></svg><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <button type="button" hidden id="reset-photo">Remove photo</button>
+            <span role="status" id="file-note">Preview only. Your photo stays on this device.</span>
+          </div>
+          <fieldset class="picker">
+            <legend>Print size in inches</legend>
+            <div class="size-options">
+              <label><input type="radio" name="frame-size" value="4x6" data-width="4" data-height="6"><span>4 × 6</span></label>
+              <label><input type="radio" name="frame-size" value="5x7" data-width="5" data-height="7"><span>5 × 7</span></label>
+              <label><input type="radio" name="frame-size" value="8x10" data-width="8" data-height="10" checked><span>8 × 10</span></label>
+              <label><input type="radio" name="frame-size" value="11x14" data-width="11" data-height="14"><span>11 × 14</span></label>
+              <label><input type="radio" name="frame-size" value="12x18" data-width="12" data-height="18"><span>12 × 18</span></label>
+              <label><input type="radio" name="frame-size" value="16x20" data-width="16" data-height="20"><span>16 × 20</span></label>
+              <label><input type="radio" name="frame-size" value="18x24" data-width="18" data-height="24"><span>18 × 24</span></label>
+              <label><input type="radio" name="frame-size" value="24x36" data-width="24" data-height="36"><span>24 × 36</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="picker">
+            <legend>Frame finish</legend>
+            <div class="finish-options">
+              <label><input type="radio" name="frame-finish" value="wood" checked><span><i class="swatch wood"></i> Classic wood</span></label>
+              <label><input type="radio" name="frame-finish" value="gold"><span><i class="swatch gold"></i> Antique gold</span></label>
+              <label><input type="radio" name="frame-finish" value="black"><span><i class="swatch black"></i> Matte black</span></label>
+            </div>
+          </fieldset>
+          <a id="frame-enquiry" class="button button-dark" href="#contact" data-enquiry="frames">Enquire about this frame <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="albums" class="section albums dark" aria-labelledby="album-title">
+      <div class="wrap feature-grid">
+        <div class="album-view" data-reveal>
+          <figure><img src="assets/album.webp" loading="lazy" alt="An open linen wedding album"></figure>
+          <div class="album-controls">
+            <button class="round previous" aria-label="Previous album spread"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span aria-live="polite">The linen album</span>
+            <button class="round next" aria-label="Next album spread"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="feature-copy" data-reveal>
+          <p class="eyebrow">The album studio</p>
+          <h2 id="album-title">A story <em>you can hold.</em></h2>
+          <p>Turn through a sample album, from the morning preparations to the reception. Choose the people, details and full-page portraits you want to linger over.</p>
+          <dl>
+            <dt>Lay-flat wedding album</dt><dd>Panoramic spreads for processions and group portraits.</dd>
+            <dt>Parent copies</dt><dd>Smaller editions of your favourite spreads for both families.</dd>
+            <dt>Cover &amp; paper</dt><dd>Discuss linen covers, personalised lettering and matte or lustre prints.</dd>
+          </dl>
+          <a href="#contact" class="text-link" data-enquiry="albums">Ask about albums &#8599;</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section invitations" id="invitations" aria-labelledby="invitations-title">
+      <div class="wrap feature-grid">
+        <div class="feature-copy" data-reveal>
+          <p class="eyebrow">Wedding invitations</p>
+          <h2 id="invitations-title">It all starts <em>with an invite.</em></h2>
+          <p>Set the tone with traditional Tamil wedding cards, textured papers and foil accents, or a digital invitation made to share. Ask about coordinated reception inserts, save-the-dates and wording in Tamil or English.</p>
+          <div class="accordion">
+            <details><summary>Printed invitation suite</summary><p>Pair a main card with an envelope, a separate reception insert and directions. Choose a traditional border or a minimal monogram, then check a proof before printing.</p></details>
+            <details><summary>Digital &amp; bilingual invitations</summary><p>Share a phone-friendly save-the-date, a Tamil and English invitation or a short animated reveal with venue details and timings.</p></details>
+          </div>
+          <a class="button button-dark" href="#designs">Browse invitation designs &#8593;</a>
+          <a class="text-link" href="#contact" data-enquiry="invitations">Discuss your invitations <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+        </div>
+        <figure class="feature-image invitation-image" data-parallax data-reveal>
+          <img class="parallax-layer" src="assets/invitations.webp" alt="Maroon and ivory wedding invitations with gold detailing" width="631" height="623" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <section class="section about dark" id="about" aria-labelledby="about-title">
+      <div class="wrap">
+        <div class="section-heading split-heading" data-reveal>
+          <div><p class="eyebrow">About Aaradhana</p><h2 id="about-title">One team in <em>Dharmapuri.</em></h2></div>
+          <p>Aaradhana Group of Companies brings together wedding stationery, photography, event production and custom framing. Book a single service or plan the whole celebration with us.</p>
+        </div>
+        <p class="tamil" lang="ta" data-reveal>அழைப்பிதழ் வடிவமைப்பிலிருந்து திருமணப் புகைப்படம், வீடியோ, புகைப்படச் சட்டங்கள் மற்றும் விழாத் திரைகள் வரை ஒரே இடத்தில் திட்டமிடலாம்.</p>
+        <ol class="process">
+          <li data-reveal><h3>Share your plans</h3><p>Tell us your date, venue, guest count and the services you’re interested in.</p></li>
+          <li data-reveal><h3>Shape the details</h3><p>Discuss coverage, layouts, production needs and design choices before finalising your quote.</p></li>
+          <li data-reveal><h3>On the day</h3><p>Coordinate entrances, check the microphones and screens, and keep your family portrait list close.</p></li>
+          <li data-reveal><h3>Select your keepsakes</h3><p>Review the gallery, mark favourite portraits and approve the album layout before it goes to print.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section collections" id="collections" aria-labelledby="collections-title">
+      <div class="wrap">
+        <div class="section-heading split-heading" data-reveal>
+          <div><p class="eyebrow">Coverage options</p><h2 id="collections-title">How much of the day <em>shall we capture?</em></h2></div>
+          <p>Choose a starting point for your enquiry. Adjust the services below and share your venue and date for a personalised quote.</p>
+        </div>
+        <div class="plans">
+          <article data-reveal>
+            <h3>One ceremony</h3>
+            <p>For an engagement, naming ceremony or intimate wedding.</p>
+            <ul><li>Family portraits and candid photography</li><li>Key rituals on film</li><li>Edited digital gallery</li></ul>
+            <a class="text-link" href="#contact" data-plan="photography">Choose one ceremony &#8599;</a>
+          </article>
+          <article data-reveal>
+            <h3>The full day</h3>
+            <p>From getting ready to the final reception portraits.</p>
+            <ul><li>Multi-camera photography and film</li><li>Outdoor drone shots where permitted</li><li>Highlights film and wedding album</li></ul>
+            <a class="text-link" href="#contact" data-plan="photography drone albums">Choose full day &#8599;</a>
+          </article>
+          <article data-reveal>
+            <h3>The celebration</h3>
+            <p>For families planning multiple ceremonies and a reception.</p>
+            <ul><li>Invitations and event coordination</li><li>Photography, films and album</li><li>LED screens and stage lighting</li></ul>
+            <a class="text-link" href="#contact" data-plan="photography events albums invitations led">Choose celebration &#8599;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" aria-labelledby="faq-title">
+      <div class="wrap feature-grid">
+        <div data-reveal><p class="eyebrow">Studio questions</p><h2 id="faq-title">Before <em>you book.</em></h2></div>
+        <div class="accordion" data-reveal>
+          <details><summary>Can we book just one service?</summary><p>Yes. Choose a single service below, or select multiple services and tell us which parts of your event you’d like us to handle.</p></details>
+          <details><summary>What should I share for a quote?</summary><p>Start with your event date, town, venue and guest count. Include the ceremonies you want covered and how many hours each one will run.</p></details>
+          <details><summary>Can our programme be shown live?</summary><p>Tell us which rooms need a feed and where guests will sit. We can discuss camera positions, screen sizes and a playback check with the venue team.</p></details>
+          <details><summary>How do we choose a frame size?</summary><p>Try 4 × 6 or 5 × 7 inches for a desk, 8 × 10 or 11 × 14 for a shelf, and larger sizes for a wall. Share the wall dimensions for a custom fit.</p></details>
+          <details><summary>When will we receive our photos and films?</summary><p>Delivery varies with the event length, edits and album choices. Ask us to include separate dates for previews, full galleries, films and print delivery in your quote.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-grid">
+        <div class="feature-copy" data-reveal>
+          <p class="eyebrow">Contact Aaradhana</p>
+          <h2 id="contact-title">Let’s plan <em>your day.</em></h2>
+          <p>Tell us what you’re planning. We’ll discuss availability, ideas and a quote on WhatsApp.</p>
+          <address>Duraisamy Naidu Street, near Jothi Eye Hospital<br>Dharmapuri, Tamil Nadu 636701</address>
+          <div class="contact-links">
+            <a class="text-link" href="tel:+916385273364">+91 63852 73364</a>
+            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Duraisamy%20Naidu%20Street%20near%20Jothi%20Eye%20Hospital%20Dharmapuri%20636701" target="_blank" rel="noopener">Get directions <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+          </div>
+        </div>
+        <form id="inquiry" data-reveal>
+          <div class="form-grid">
+            <label>Your name <input name="name" autocomplete="name" required maxlength="90"></label>
+            <label>Event date <input name="date" type="date"></label>
+            <label>Town or venue <input name="venue" placeholder="Where is your event?" maxlength="120"></label>
+            <label>Expected guests <input name="guests" type="number" inputmode="numeric" min="1" placeholder="Approximate count"></label>
+            <label class="full">Service
+              <select name="service" required>
+                <option value="">Select a service</option>
+                <option value="photography">Photography &amp; film</option>
+                <option value="drone">Drone photography &amp; video</option>
+                <option value="events">Event management &amp; production</option>
+                <option value="led">LED walls &amp; light boards</option>
+                <option value="invitations">Wedding invitations</option>
+                <option value="frames">Custom photo frames</option>
+                <option value="portraits">Portrait session</option>
+                <option value="albums">Photo albums</option>
+                <option value="multiple">Multiple services</option>
+              </select>
+            </label>
+            <fieldset class="full bundle" hidden><legend>Choose your services</legend>
+              <label><input type="checkbox" data-key="photography" value="Photography &amp; films"> Photography &amp; films</label>
+              <label><input type="checkbox" data-key="drone" value="Drone"> Drone</label>
+              <label><input type="checkbox" data-key="events" value="Event planning"> Event planning</label>
+              <label><input type="checkbox" data-key="led" value="LED &amp; lighting"> LED &amp; lighting</label>
+              <label><input type="checkbox" data-key="invitations" value="Invitations"> Invitations</label>
+              <label><input type="checkbox" data-key="frames" value="Frames"> Frames</label>
+              <label><input type="checkbox" data-key="albums" value="Albums"> Albums</label>
+              <label><input type="checkbox" data-key="portraits" value="Portraits"> Portraits</label>
+            </fieldset>
+            <label class="full">Event details <textarea name="details" rows="3" maxlength="600" placeholder="Ceremonies, timings or any special requests"></textarea></label>
+          </div>
+          <p id="enquiry-context" role="status" hidden></p>
+          <button type="submit" class="button button-dark"><svg class="icon" aria-hidden="true"><use href="#wa"/></svg> Continue on WhatsApp</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="reel" aria-label="Aaradhana photography showreel">
+    <button aria-label="Close showreel" class="round close">×</button>
+    <video src="assets/showreel.mp4" poster="assets/hills.webp" playsinline preload="none" controls muted aria-label="Silent montage of illustrative wedding photographs"></video>
+  </dialog>
+  <dialog id="viewer" aria-label="Gallery viewer">
+    <button aria-label="Close photograph" class="round close">×</button>
+    <img alt="">
+    <div><button class="round previous" aria-label="Previous photograph"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button><span aria-live="polite"></span><button class="round next" aria-label="Next photograph"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button></div>
+  </dialog>
+  <footer class="dark">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#home"><img src="assets/aaradhana-gold.png" alt="Aaradhana" width="750" height="148"><span>Group of Companies</span></a>
+      <p>Dharmapuri, Tamil Nadu <span aria-hidden="true">·</span> Images are illustrative.</p>
+      <a class="text-link" href="#home">Back to top <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+    </div>
+  </footer>
+  <a class="floating" href="https://wa.me/916385273364" target="_blank" rel="noopener" aria-label="Chat with Aaradhana on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#wa"/></svg></a>
+</body>
+</html>
