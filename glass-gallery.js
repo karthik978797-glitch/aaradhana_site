@@ -4,15 +4,7 @@
     const caption = root.querySelector("[aria-live]");
     const next = root.querySelector(".hgg-controls .button");
     const pause = root.querySelector(".hgg-pause");
-    const list = [
-        { src: "assets/photography.webp", alt: "Bridal portrait" },
-        { src: "assets/family.webp", alt: "A family in the garden" },
-        { src: "assets/dance.webp", alt: "First dance" },
-        { src: "assets/ritual.webp", alt: "Wedding rituals" },
-        { src: "assets/portrait.webp", alt: "Studio portrait" },
-        { src: "assets/haldi.webp", alt: "The haldi ceremony", focus: .56 },
-        { src: "assets/wedding-hero.webp", alt: "Newlyweds at the mandap", focus: 1 }
-    ];
+    const list = window.studioData.glass;
     let paused = false;
     let dispose;
     function showStill() {
@@ -25,13 +17,15 @@
         root.querySelector(".hgg-description").textContent = "Select the photograph to see the next portrait.";
         const photo = still.querySelector("img");
         let index = 0;
-        next.onclick = still.onclick = () => {
-            index = (index + 1) % list.length;
+        const draw = () => {
             const item = list[index];
             photo.src = item.src;
             photo.alt = caption.textContent = item.alt;
             photo.style.objectPosition = (item.focus ?? .5) * 100 + "% center";
         };
+        next.onclick = still.onclick = () => { index=(index+1)%list.length; draw(); };
+        draw();
+        window.addEventListener("studio-change", ({detail})=>{if(detail.includes("glass")) draw();});
         dispose?.();
     }
     /** Deterministic pseudo-random numbers, so a crack pattern can be tested. */
@@ -193,6 +187,27 @@
             t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
             return t;
         });
+        const sources=list.map(item=>item.src);
+        const refresh=({detail})=>{
+            if(!detail.includes("glass")) return;
+            list.forEach((item,index)=>{
+                if(sources[index]===item.src) return;
+                const url=item.src;
+                sources[index]=url;
+                loader.load(url, incoming=>{
+                    if(sources[index]===url) {
+                        const texture=textures[index];
+                        texture.image=incoming.image;
+                        const ratio=(PANE.w/PANE.h)/(incoming.image.width/incoming.image.height);
+                        texture.repeat.set(Math.min(1,ratio),Math.min(1,1/ratio));
+                        texture.offset.set((1-texture.repeat.x)*(item.focus ?? .5),(1-texture.repeat.y)/2);
+                        texture.needsUpdate=true;
+                    }
+                    incoming.dispose();
+                },undefined,unavailable);
+            });
+        };
+        window.addEventListener("studio-change",refresh);
         const n = textures.length;
         const disposables = [];
         const keep = (x) => (disposables.push(x), x);
@@ -511,6 +526,7 @@
             pause.textContent = paused ? "Resume motion" : "Pause motion";
         };
         dispose = () => {
+            window.removeEventListener("studio-change",refresh);
             cancelAnimationFrame(raf);
             io.disconnect();
             ro.disconnect();

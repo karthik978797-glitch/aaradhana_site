@@ -114,6 +114,18 @@
     card.holder = holder;
   });
 
+  window.addEventListener("studio-change", ({detail}) => {
+    if (!detail.includes("designs")) return;
+    for (const card of cards) {
+      card.title=card.button.textContent.trim();
+      card.src=card.button.querySelector("img").getAttribute("src");
+      card.holder.querySelector("img").src=card.src;
+      card.holder.querySelector("span").textContent=card.title;
+    }
+    if (modal.open && selected) showCard(selected);
+    schedule();
+  });
+
   // Draw a slowly turning wire globe behind the projected invitation covers.
   const tau = 2 * Math.PI;
   const stars = Array.from({ length: 270 }, () => [Math.random(), Math.random(), .4 + Math.random()]);

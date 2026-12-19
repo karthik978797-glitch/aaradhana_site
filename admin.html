@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Studio editor | Aaradhana</title>
+  <link rel="icon" href="assets/aaradhana-gold.png"><link rel="stylesheet" href="admin.css">
+  <script src="studio-data.js" defer></script><script src="studio-content.js" defer></script><script src="admin.js" defer></script>
+</head>
+<body>
+  <main id="gate">
+    <div class="cover"><img src="assets/instagram/outdoor-couple-portrait.webp" alt="Aaradhana outdoor couple portrait"><img class="wordmark" src="assets/aaradhana-gold.png" alt="Aaradhana"></div>
+    <form id="login"><p class="kicker">Aaradhana Photography</p><h1>Studio sign in</h1><p class="sub">Manage your website content, photography and design.</p>
+      <label>Username<input name="username" autocomplete="username" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Sign in</button><p id="login-status" role="status"></p><a href="./">Return to website ↗</a>
+    </form>
+  </main>
+  <main id="workspace" hidden>
+    <aside><div class="brand"><img src="assets/aaradhana-gold.png" alt="Aaradhana"><span>Studio editor</span></div>
+      <label class="search">Find a section<input id="search" type="search" placeholder="Search sections"></label>
+      <button type="button" id="manage-order">Reorder sections</button>
+      <nav id="sections" aria-label="Website sections"></nav>
+      <button id="signout">Sign out</button>
+    </aside>
+    <div class="desk"><header><div><p class="kicker">Website editor</p><h1 id="section-name"></h1></div><a href="./" target="_blank" rel="noopener">View website ↗</a></header>
+      <div class="toolbar"><div id="tabs" aria-label="Editing categories"></div><div class="actions"><button id="publish" class="primary">Publish section</button></div></div>
+      <p id="status" role="status"></p>
+      <div class="edit-layout"><div id="fields"></div><section class="live-panel" aria-label="Live preview"><header><div><h2>Live preview</h2><small>Double-tap text to edit</small></div><label class="edit-labels"><input id="edit-labels" type="checkbox">Edit button text</label><button id="expand" type="button">Expand</button></header><div class="preview-stage"><iframe title="Live section preview"></iframe><div class="preview-mask" id="preview-mask">
+        <img src="assets/aaradhana-gold.png" alt="" width="750" height="148">
+        <span class="loading-track" aria-hidden="true"></span><p id="preview-message" role="status">Preparing preview…</p>
+        <button id="retry-preview" type="button" hidden>Reload preview</button>
+      </div></div></section></div>
+    </div>
+  </main>
+</body>
+</html>

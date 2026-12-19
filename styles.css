@@ -848,3 +848,38 @@ body:has(#studio-intro[open]) :is(.hero-copy > *, .hero h1 span, .hero-footer) {
 .card-layer > div { position: absolute; top: 50%; left: 50%; width: 156px; transform-origin: center; }
 .design-actions [aria-pressed="true"] svg { fill: currentColor; }
 .design-current { text-wrap: balance; }
+
+.instagram-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 32px); margin-top: 2rem; }
+.instagram-grid img { display: block; width: 100%; height: auto; }
+.instagram-grid span { display: block; margin-top: .65rem; color: var(--gold); }
+.instagram-grid a:hover span { text-decoration: underline; }
+@media (max-width: 700px) {
+  .instagram-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Centre the couples within the wide crop of their portrait photographs. */
+.hero-media .hero-image:nth-child(n) { object-position: center 60%; }
+[data-studio-background] { background: var(--studio-background) !important; }
+[data-studio-background] :is(.gallery-sticky,.glass-stage,.hero-media,.feature-copy) { background-color: var(--studio-background); }
+[data-studio-foreground], [data-studio-foreground] :is(p,h1,h2,h3,li,span,address,label,summary,a,button) { color: var(--studio-foreground) !important; }
+[data-studio-accent] { --gold: var(--studio-accent); --accent: var(--studio-accent); }
+[data-studio-accent] :is(em,.eyebrow,.text-link) { color: var(--studio-accent) !important; }
+[data-studio-font], [data-studio-font] :is(h1,h2,h3,p,span,em,li,label,a,button,input,textarea,select,summary) { font-family: var(--studio-font), sans-serif !important; }
+body[data-preview-section="studio-intro"] #studio-intro .intro-lockup, body[data-preview-section="studio-intro"] #studio-intro .intro-lockup p { opacity:1; }
+/* The page stays readable while the published content and controls initialise. */
+.site-loading::before {
+  content: ""; position: fixed; inset: 0 auto auto 0; z-index: 2000;
+  width: 32%; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #d6a45f, #f1d39c);
+  animation: site-progress 1.35s ease-in-out infinite;
+}
+@keyframes site-progress { from { transform: translateX(-100%); } to { transform: translateX(315%); } }
+@media (prefers-reduced-motion: reduce) { .site-loading::before { animation: none; width: 100%; } }
+.preview-text-editor {width:min(92vw,400px);margin:auto;padding:18px;border:1px solid #b7b9a8;border-radius:10px;background:#fbfaf6;color:#192d23}
+.preview-text-editor::backdrop {background:#11251ed1}
+.preview-text-editor label {display:grid;gap:9px;font:600 15px "DM Sans",sans-serif}
+.preview-text-editor textarea {font:400 16px/1.5 "DM Sans",sans-serif;width:100%;min-height:100px;padding:10px;color:#192d23;background:white;border:1px solid #abb6ab}
+.preview-text-editor form div {display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.preview-text-editor button {padding:8px 12px;border:1px solid #a2b1a5;border-radius:5px;color:#233e30;background:white}
+.preview-text-editor button:last-child {background:#233e30;color:white}
+@media(max-width:600px){.thumbs:has(button:nth-child(4):not([hidden])) button{width:clamp(28px,8vw,44px)}}

@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "siteContent": {
+      ".read": true,
+      "$section": {
+        ".write": "auth != null && auth.uid === '8gqdoupAiGeHsaoazJcZOXADebi2'",
+        "$field": {
+          ".validate": "newData.isString() && newData.val().length <= 8000"
+        }
+      }
+    }
+  }
+}

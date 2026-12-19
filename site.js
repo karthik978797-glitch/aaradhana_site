@@ -38,84 +38,56 @@ document.addEventListener("keydown", (event) => {
 });
 compactLayout.addEventListener("change", () => setMenu(false));
 
-const heroImages = [...document.querySelectorAll(".hero-image")];
-const slideCaption = document.querySelector("#slide-caption");
-const thumbnails = [...document.querySelectorAll(".thumbs button")];
-let currentSlide = 0;
-
-function changeSlide(direction) {
-  heroImages[currentSlide].setAttribute("aria-hidden", "true");
-  heroImages[currentSlide].classList.remove("is-current");
-  currentSlide = (currentSlide + direction + heroImages.length) % heroImages.length;
-  heroImages[currentSlide].classList.add("is-current");
-  heroImages[currentSlide].setAttribute("aria-hidden", "false");
-  slideCaption.textContent = "0" + (currentSlide + 1);
-  thumbnails.forEach((button, i) => button.setAttribute("aria-pressed", String(i === currentSlide)));
-  document.querySelector(".timeline").style.setProperty("--slide", (currentSlide + 1) / heroImages.length);
-}
-
-document.querySelector(".previous").addEventListener("click", () => changeSlide(-1));
-document.querySelector(".next").addEventListener("click", () => changeSlide(1));
-
-thumbnails.forEach((button, index) => button.addEventListener("click", () => changeSlide(index - currentSlide)));
-
-const eventTypes = {
-  wedding: {
-    title: "Weddings & receptions",
-    description: "Give each ceremony its own setting, then turn the mandap into a reception stage while guests move to dinner.",
-    services: [
-      "Mandap styling, floral backdrops and guest welcome displays",
-      "Entrance lighting, couple slideshows and live camera feeds",
-      "Sound, entertainment cues and on-the-day coordination"
-    ],
-    programme: ["Family welcome", "Wedding rituals", "Portraits & lunch", "Evening reception"],
-    image: "led", alt: "Wedding reception stage with LED backdrop"
-  },
-  engagement: {
-    title: "Engagements & pre-wedding shoots",
-    description: "Pair a family ceremony with a relaxed outdoor shoot. Agree on a location and a portrait list before guests arrive.",
-    services: [
-      "Ring trays, floral styling and a personalised backdrop",
-      "Close-up photography of the exchange and blessings",
-      "Couple portraits and a save-the-date film"
-    ],
-    programme: ["Family introductions", "Ring exchange", "Group portraits", "Sunset shoot"],
-    image: "hills", alt: "A couple posing in the hills at golden hour"
-  },
-  family: {
-    title: "Birthdays & family milestones",
-    description: "Plan a naming ceremony, first birthday or anniversary with time for grandparents, visiting relatives and a family portrait.",
-    services: [
-      "Themed welcome boards and table displays",
-      "A family slideshow with messages from loved ones",
-      "Portraits, keepsake prints and return gifts"
-    ],
-    programme: ["Guest portraits", "Family film", "Cake & speeches", "Dinner together"],
-    image: "frames", alt: "Framed family portraits and wedding photographs"
-  },
-  corporate: {
-    title: "Corporate events & launches",
-    description: "Build the programme around your speakers, brand and audience, from arrival to closing remarks.",
-    services: [
-      "LED walls for brand visuals, presentations and product reveals",
-      "Microphones, PA and audio support for panels and speakers",
-      "Stage cues, media playback and event photography or video"
-    ],
-    programme: ["Registration", "Keynote address", "Product reveal", "Networking"],
-    image: "corporate", alt: "Conference stage with a wide LED screen"
-  },
-  social: {
-    title: "Social & cultural events",
-    description: "Bring school annual days, music nights, dance recitals and community festivals to the stage.",
-    services: [
-      "Themed décor, photo backdrops, signage and lighting",
-      "Stage, sound and playback for performances or presentations",
-      "Guest coordination, portraits and film coverage"
-    ],
-    programme: ["Sound check", "Welcome address", "Performances", "Awards & finale"],
-    image: "concert", alt: "Concert audience under colourful stage lights"
+const slideMedia=document.querySelector(".hero-media");
+const slideThumbs=document.querySelector(".thumbs");
+const slideCaption=document.querySelector("#slide-caption");
+let currentSlide=0;
+function showSlide(index=currentSlide) {
+  const count=Number(studioData.heroCount) || 3;
+  currentSlide=Math.max(0,Math.min(count-1,index));
+  const slides=studioData.heroSlides;
+  for(let i=0;i<5;i++) {
+    let photo=slideMedia.children[i], thumb=slideThumbs.children[i];
+    if(i>=count && !photo) continue;
+    if(!photo) {
+      photo=document.createElement("img");photo.className="hero-image";slideMedia.append(photo);
+      thumb=document.createElement("button");thumb.type="button";thumb.append(new Image());slideThumbs.append(thumb);
+    }
+    photo.hidden=thumb.hidden=i>=count;
+    if(photo.hidden) continue;
+    const slide=slides[i], selected=i===currentSlide;
+    if(photo.getAttribute("src")!==slide.image) photo.src=slide.image;
+    photo.alt=slide.alt;
+    if(thumb.firstElementChild.getAttribute("src")!==slide.image) thumb.firstElementChild.src=slide.image;
+    thumb.firstElementChild.alt="";
+    thumb.setAttribute("aria-label",slide.alt || "Photo "+(i+1));
+    thumb.setAttribute("aria-pressed",String(selected));
+    photo.classList.toggle("is-current",selected);photo.setAttribute("aria-hidden",String(!selected));
   }
+  for(const [prop,[selector]] of Object.entries(Studio.slideText)) {
+    const node=document.querySelector(selector).firstChild;
+    node.data=slides[currentSlide][prop] || slides[0][prop];
+  }
+  slideMedia.dataset.active=String(currentSlide);
+  slideCaption.textContent=String(currentSlide+1).padStart(2,"0");
+  slideCaption.parentElement.lastElementChild.textContent=String(count).padStart(2,"0");
+  document.querySelector(".timeline").style.setProperty("--slide",(currentSlide+1)/count);
+}
+function changeSlide(direction) {
+  const count=Number(studioData.heroCount);
+  showSlide((currentSlide+direction+count)%count);
+}
+document.querySelector(".hero-gallery .previous").onclick=()=>changeSlide(-1);
+document.querySelector(".hero-gallery .next").onclick=()=>changeSlide(1);
+slideThumbs.onclick=event=>{
+  const thumb=event.target.closest("button");
+  if(thumb) showSlide([...slideThumbs.children].indexOf(thumb));
 };
+showSlide(Number(slideMedia.dataset.active) || 0);
+window.addEventListener("studio-change",({detail})=>{if(detail.includes("home")) showSlide();});
+window.addEventListener("studio-slide",({detail})=>showSlide(detail));
+
+const eventTypes = window.studioData.events;
 
 const eventControls = document.querySelector(".event-tabs");
 const eventPanel = document.querySelector("#event-panel");
@@ -131,7 +103,7 @@ function renderList(list, entries) {
 }
 
 const programme = document.querySelector("#programme-list");
-renderList(programme, eventTypes[currentEvent].programme);
+renderEvent();
 
 eventControls.addEventListener("click", (event) => {
   const trigger = event.target.closest("button[data-event]");
@@ -140,17 +112,21 @@ eventControls.addEventListener("click", (event) => {
   eventControls.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
   trigger.setAttribute("aria-pressed", "true");
   currentEvent = trigger.dataset.event;
+  renderEvent();
+});
+
+function renderEvent() {
   const selectedEvent = eventTypes[currentEvent];
   eventTitle.textContent = selectedEvent.title;
   eventPanel.querySelector(".event-copy > p").textContent = selectedEvent.description;
   const image = eventPanel.querySelector("img");
-  image.src = "assets/" + selectedEvent.image + ".webp";
+  image.src = selectedEvent.image;
   image.alt = selectedEvent.alt;
   renderList(eventPanel.querySelector("ul"), selectedEvent.services);
   renderList(programme, selectedEvent.programme);
   eventPanel.classList.remove("changed");
   requestAnimationFrame(() => requestAnimationFrame(() => eventPanel.classList.add("changed")));
-});
+}
 
 const frameSection = document.querySelector("#frames");
 const framePreview = document.querySelector("#frame-preview");
@@ -231,7 +207,9 @@ form.addEventListener("submit", (event) => {
   const selected = [...bundle.querySelectorAll(":checked")].map(input => input.value);
   if (serviceChoice.value === "multiple" && selected.length) lines.push(selected.join(", "));
   if (fields.get("details").trim()) lines.push("Details: " + fields.get("details").trim());
-  window.location.assign("https://wa.me/916385273364?text=" + encodeURIComponent(lines.join("\n")));
+  const destination = new URL(document.getElementById("whatsapp").href);
+  destination.searchParams.set("text", lines.join("\n"));
+  window.location.assign(destination.href);
 });
 
 
@@ -240,7 +218,7 @@ const resetPhoto = document.querySelector("#reset-photo");
 const previewPhoto = framePreview.querySelector("img");
 const fileNote = document.querySelector("#file-note");
 const defaultNote = fileNote.textContent;
-const defaultPhoto = previewPhoto.src;
+let defaultPhoto = previewPhoto.src;
 let localPhoto;
 
 upload.addEventListener("change", async () => {
@@ -330,8 +308,8 @@ const parallaxScenes = [...document.querySelectorAll("[data-parallax]")];
 const chapters = [...document.querySelectorAll(".equipment-chapters article")];
 const chapterImages = [...document.querySelectorAll(".equipment-images img")];
 const menuLinks = [...navigation.querySelectorAll("a")].map(link => ({
-  link, section: document.querySelector(link.hash)
-}));
+  link, section: document.getElementById(link.hash.slice(1))
+})).filter(item => item.section);
 let currentLink;
 let scrollFrame;
 let distance = 0;
@@ -383,7 +361,7 @@ function scenePosition(element) {
 }
 
 function updateLayers() {
-  const shift = clamp(window.scrollY, 0, hero.offsetHeight);
+  const shift = clamp(window.scrollY-hero.offsetTop, 0, hero.offsetHeight);
   hero.style.setProperty("--hero-shift", shift * .35 + "px");
   hero.style.setProperty("--copy-shift", shift * .12 + "px");
   serviceGrid.style.setProperty("--offset", -scenePosition(serviceGrid) * 72 + "px");
@@ -401,7 +379,11 @@ function updateLayers() {
 function updateScroll() {
   scrollFrame = undefined;
   const range = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const active = menuLinks.filter(({section}) => section.getBoundingClientRect().top < innerHeight * .36).pop()?.link;
+  let active, nearest=-Infinity;
+  for(const {link,section} of menuLinks) {
+    const top=section.getBoundingClientRect().top;
+    if(top<innerHeight*.36 && top>nearest) {active=link;nearest=top;}
+  }
   if (active !== currentLink) {
     currentLink?.removeAttribute("aria-current");
     active?.setAttribute("aria-current", "location");
@@ -493,17 +475,7 @@ if ("IntersectionObserver" in window) {
 }
 
 // Only one seek can be in flight. When it finishes, seek to the newest scroll position.
-const scenes = [
-  [0, "A morning in the hills"],
-  [2.75, "Bridal preparations"],
-  [5.25, "A shower of petals"],
-  [7.75, "The ceremony"],
-  [10.25, "Just married"],
-  [12.75, "The venue at dusk"],
-  [15.25, "The reception"],
-  [17.75, "The first dance"],
-  [20.25, "A moment together"]
-];
+const scenes = window.studioData.film;
 
 function scrubFilm() {
   if (!cinematic.matches || !filmNearby || filmVideo.error || filmVideo.readyState < 1) return;
@@ -527,33 +499,19 @@ cinematic.addEventListener("change", prepareFilm);
 const sessionOptions = document.querySelector(".session-choices");
 const sessionResult = document.querySelector("#session-result");
 const sessionPhoto = document.querySelector(".sessions img");
-const sessions = [
-  {
-    file: "family",
-    alt: sessionPhoto.alt,
-    copy: sessionResult.firstElementChild.textContent,
-    tip: sessionResult.lastElementChild.textContent
-  },
-  {
-    file: "birthday",
-    alt: "Peach balloon arch and birthday cake in a garden",
-    copy: "Begin with a portrait before guests arrive, then capture the cake, family blessings and first birthday hugs. Match the backdrop to a favourite colour or theme.",
-    tip: "Plan portraits around your child’s usual nap time."
-  },
-  {
-    file: "portrait",
-    alt: "A woman in teal photographed in warm side light",
-    copy: "Create a personal portfolio, update a professional headshot or celebrate a milestone. Try a classic studio portrait alongside a relaxed editorial look.",
-    tip: "Bring a second outfit and a reference for the lighting you like."
-  }
-];
+const sessions = window.studioData.sessions;
+
+sessionPhoto.src = sessions[0].file;
+sessionPhoto.alt = sessions[0].alt;
+sessionResult.firstElementChild.textContent = sessions[0].copy;
+sessionResult.lastElementChild.textContent = sessions[0].tip;
 
 [...sessionOptions.children].forEach((button, index) => {
   button.addEventListener("click", () => {
     const choice = sessions[index];
     sessionOptions.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
     button.setAttribute("aria-pressed", "true");
-    sessionPhoto.src = "assets/" + choice.file + ".webp";
+    sessionPhoto.src = choice.file;
     sessionPhoto.alt = choice.alt;
     sessionResult.firstElementChild.textContent = choice.copy;
     sessionResult.lastElementChild.textContent = choice.tip;
@@ -561,12 +519,7 @@ const sessions = [
   });
 });
 
-const spreads = [
-  ["The linen album", "album"],
-  ["Getting ready", "photography", "haldi"],
-  ["Exchanging vows", "ritual", "wedding-hero"],
-  ["Evening celebrations", "led", "dance"]
-];
+const spreads = window.studioData.albums;
 const book = document.querySelector(".album-view");
 const pages = book.querySelector("figure");
 let spread = 0;
@@ -575,7 +528,7 @@ function turnPage(step) {
   const [title, ...files] = spreads[spread];
   const photos = files.map(file => {
     const image = new Image();
-    image.src = "assets/" + file + ".webp";
+    image.src = file;
     image.alt = title;
     return image;
   });
@@ -605,3 +558,26 @@ document.querySelectorAll("[data-plan]").forEach(link => {
   });
 });
 
+
+window.addEventListener("studio-change", ({detail}) => {
+  if (detail.includes("layout")) measureGallery();
+  if (detail.includes("events")) renderEvent();
+  if (detail.includes("sessions")) sessionOptions.querySelector('[aria-pressed="true"]').click();
+  if (detail.includes("albums")) turnPage(0);
+  if (detail.includes("frames")) {
+    if (!framePreview.classList.contains("custom")) defaultPhoto=previewPhoto.src;
+    updateFrame();
+  }
+  if (detail.includes("gallery") && viewer.open) viewPrint(activePrint);
+  if (detail.includes("film") || detail.includes("reel")) {
+    if (filmVideo.hasAttribute("src")) filmVideo.src=movie.getAttribute("src");
+    queueScrollUpdate();
+  }
+});
+
+window.addEventListener("studio-focus",({detail:{section,field}})=>{
+  const item=field.split("_")[1];
+  if(section==="events") eventControls.querySelector('[data-event="'+CSS.escape(item)+'"]')?.click();
+  if(section==="sessions") sessionOptions.children[Number(item)]?.click();
+  if(section==="albums" && Number(item)!==spread) turnPage(Number(item)-spread);
+});
