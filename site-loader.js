@@ -36,7 +36,7 @@
       }
       const field=event.data.field;
       if(field) {
-        const node=bindings.target(section,field);
+        const node=field==="members"?document.querySelector("#team .team-grid article, #team .team-grid, #team"):bindings.target(section,field);
         const target=document.getElementById(section);
         if(node && node!==target && node.getClientRects().length && !node.closest("dialog:not([open])")) {
           const rect=node.getBoundingClientRect();

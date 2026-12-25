@@ -10,7 +10,7 @@
   }
   const authUrl="https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyDcwxXQEnEDEQwrvWlFYp8FyhqTOnpdVgE";
   let session, source, saved={}, drafts={}, section="home", category="Slides", busy=false;
-  let fields=[], stopWatching, selectedSlide=0, draggedSection=null;
+  let fields=[], stopWatching, selectedSlide=0, draggedSection=null, draggedSlide=null;
   const make=(tag,text) => {
     const node=document.createElement(tag);
     if (text!==undefined) node.textContent=text;
@@ -22,9 +22,14 @@
     return data;
   }
   function sectionValues() { return {...(saved[section] || {}),...(drafts[section] || {})}; }
+  function teamFormChanged() {
+    if(section!=="team" || !$("fields").querySelector(".add-member")) return false;
+    try { return JSON.stringify(preparedMembers(collectMembersFromForm())) !== (saved.team?.members || "[]"); }
+    catch { return true; }
+  }
   function publishState() {
-    $("publish").disabled=busy || !Object.keys(drafts[section] || {}).length;
-
+    $("publish").disabled=busy || (!Object.keys(drafts[section] || {}).length && !teamFormChanged());
+    if($("add-invitation")) $("add-invitation").disabled=busy;
     $("sections").inert=busy; $("tabs").inert=busy; $("fields").inert=busy;
   }
   function stage(field,value) {
@@ -85,17 +90,66 @@
     });
     return list;
   }
+  function slideField(index,prop) {
+    return fields.find(f=>f.slide===index && f.prop===prop);
+  }
+  function stageQuiet(field,value) {
+    const draft=drafts[section] ||= {};
+    const stored=saved[section]?.[field.key] ?? field.value;
+    if (value===stored) delete draft[field.key]; else draft[field.key]=value;
+  }
+  function reorderSlides(from,to) {
+    if(from===to || busy) return;
+    const values=sectionValues(), count=Number(values.slide_count || 3);
+    if(from<0 || to<0 || from>=count || to>=count) return;
+    const props=["image","alt","intro","headline","emphasis","description"];
+    const slides=[];
+    for(let index=0;index<count;index++) {
+      const slide={};
+      for(const prop of props) {
+        const field=slideField(index,prop);
+        slide[prop]=values[field.key] ?? field.value;
+      }
+      slides.push(slide);
+    }
+    const firstCopy={intro:slides[0].intro,headline:slides[0].headline,emphasis:slides[0].emphasis,description:slides[0].description};
+    const [moved]=slides.splice(from,1);
+    slides.splice(to,0,moved);
+    for(const prop of ["intro","headline","emphasis","description"]) {
+      if(!String(slides[0][prop] || "").trim()) slides[0][prop]=firstCopy[prop];
+    }
+    for(let index=0;index<count;index++) {
+      for(const prop of props) stageQuiet(slideField(index,prop),slides[index][prop]);
+    }
+    selectedSlide=to;
+    status.textContent=Object.keys(drafts[section] || {}).length?"Unpublished changes in this section.":"Section matches the published version.";
+    renderFields();publishState();sendPreview();
+  }
   function slideControls(values) {
     const box=make("div");box.className="slide-editor";
     const countField=fields.find(f=>f.key==="slide_count"), count=Number(values.slide_count || 3);
     selectedSlide=Math.min(selectedSlide,count-1);
+    const help=make("p","Photo 1 is the first image visitors see. Drag a photo, or use the buttons, to change the order.");
+    help.className="slide-help";
     const options=make("div");options.className="slide-picker";
     for(let index=0;index<count;index++) {
-      const photo=fields.find(f=>f.slide===index && f.prop==="image");
-      const button=make("button");button.setAttribute("aria-pressed",String(index===selectedSlide));
+      const photo=slideField(index,"image");
+      const button=make("button");button.type="button";button.draggable=count>1;
+      button.setAttribute("aria-pressed",String(index===selectedSlide));
+      button.setAttribute("aria-label",(index===0?"First photo":"Photo "+(index+1))+". Drag to reorder.");
       const img=make("img");img.src=values[photo.key] || photo.value;img.alt="";
-      button.append(img,make("span","Photo "+(index+1)));
-      button.onclick=()=>{selectedSlide=index;renderFields();sendPreview();};options.append(button);
+      button.append(img,make("span",index===0?"First":"Photo "+(index+1)));
+      button.onclick=()=>{selectedSlide=index;renderFields();sendPreview();};
+      button.ondragstart=event=>{draggedSlide=index;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",String(index));button.classList.add("dragging");};
+      button.ondragend=()=>{draggedSlide=null;button.classList.remove("dragging");};
+      button.ondragover=event=>{if(draggedSlide!==null){event.preventDefault();button.classList.add("drop-target");}};
+      button.ondragleave=()=>button.classList.remove("drop-target");
+      button.ondrop=event=>{
+        event.preventDefault();button.classList.remove("drop-target");
+        const from=draggedSlide ?? Number(event.dataTransfer.getData("text/plain"));
+        draggedSlide=null;reorderSlides(from,index);
+      };
+      options.append(button);
     }
     const actions=make("div");actions.className="slide-actions";
     const add=make("button","Add photo");add.disabled=count>=5;add.onclick=()=>{
@@ -106,7 +160,15 @@
       remove.onclick=()=>{selectedSlide=Math.min(selectedSlide,count-2);stage(countField,String(count-1));renderFields();sendPreview();};
       actions.append(remove);
     }
-    box.append(options,actions);
+    const reorder=make("div");reorder.className="slide-reorder";
+    const left=make("button","Move left");left.type="button";left.disabled=selectedSlide===0;
+    left.onclick=()=>reorderSlides(selectedSlide,selectedSlide-1);
+    const first=make("button","Make first");first.type="button";first.disabled=selectedSlide===0;
+    first.onclick=()=>reorderSlides(selectedSlide,0);
+    const right=make("button","Move right");right.type="button";right.disabled=selectedSlide>=count-1;
+    right.onclick=()=>reorderSlides(selectedSlide,selectedSlide+1);
+    reorder.append(left,first,right);
+    box.append(help,options,actions,reorder);
     for(const prop of ["image","alt","intro","headline","emphasis","description"]) {
       const field=fields.find(f=>f.slide===selectedSlide && f.prop===prop);
       const card=control(field,values);
@@ -142,12 +204,15 @@
     if(field.type==="price"){input.inputMode="decimal";input.placeholder="Price on request";}
     let thumbnail;
     if (field.type==="image") {
-      thumbnail=make("img");thumbnail.alt="Current image";thumbnail.loading="lazy";if(value) thumbnail.src=value;card.append(thumbnail);
+      thumbnail=make("img");thumbnail.alt="Current image";thumbnail.loading="lazy";
+      if(value) thumbnail.src=value; else thumbnail.hidden=true;
+      card.append(thumbnail);
     }
     input.oninput=()=>{
       stage(field,input.value);
       input.setCustomValidity(Studio.valid(field.type,input.value)?"":"Enter a valid website address or local asset path.");
-      if (thumbnail && Studio.valid("image",input.value)) thumbnail.src=input.value;
+      if (thumbnail && Studio.valid("image",input.value)) { thumbnail.src=input.value; thumbnail.hidden=false; }
+      else if (thumbnail && !input.value) thumbnail.hidden=true;
     };
     reset.onclick=()=>{stage(field,field.value);renderFields();};
     if (field.type==="image" && field.slide!==undefined) {
@@ -155,7 +220,7 @@
     } else card.append(input);
     if (field.type==="image") {
       const picker=make("input");picker.type="file";picker.accept="image/jpeg,image/webp,image/png,image/avif,image/gif";
-      const fileLabel=make("label",field.slide!==undefined?"Choose a photo to upload":"Upload a replacement");fileLabel.className="upload-label";fileLabel.append(picker);card.append(fileLabel);
+      const fileLabel=make("label",field.slide!==undefined?"Choose a photo to upload":field.label==="Cover image"?"Choose a cover to upload":"Upload a replacement");fileLabel.className="upload-label";fileLabel.append(picker);card.append(fileLabel);
       picker.onchange=async()=>{
         if (!picker.files.length) return;
         card.classList.add("uploading");card.setAttribute("aria-busy","true");
@@ -167,78 +232,180 @@
     }
     return card;
   }
+  function readMembers(raw) {
+    try {
+      const parsed=typeof raw==="string"?JSON.parse(raw || "[]"):raw;
+      return Array.isArray(parsed)?parsed.map(member=>({name:String(member?.name||""),role:String(member?.role||""),image:String(member?.image||"")})):[];
+    } catch { return []; }
+  }
+  function collectMembersFromForm() {
+    const cards=[...$("fields").querySelectorAll(".member-card")];
+    if(!cards.length) return readMembers(sectionValues().members);
+    return cards.map(card=>{
+      const name=card.querySelector('[data-member="name"]');
+      const role=card.querySelector('[data-member="role"]');
+      const image=card.querySelector('[data-member="image"]');
+      return {name:name?.value||"",role:role?.value||"",image:(image?.value||"").trim()};
+    });
+  }
+  function preparedMembers(list) {
+    return list.map(member=>({name:member.name.trim(),role:member.role.trim(),image:member.image.trim()}))
+      .filter(member=>member.name || member.role || member.image);
+  }
   function memberControls(field,values) {
-    const members=JSON.parse(values.members || "[]");
-    const box=make("div");
-    const save=()=>stage(field,JSON.stringify(members));
+    const members=readMembers(values.members);
+    const box=make("div");box.className="member-editor";
+    const save=()=>stage(field,JSON.stringify(collectMembersFromForm()));
+    if(!field) {
+      box.append(make("p","Team member fields could not be loaded. Reload the editor and try again."));
+      return box;
+    }
+    const intro=make("p","Add each person with a name, role and portrait. Publish this section to sync the website.");
+    intro.className="member-help";box.append(intro);
+    if(!members.length) {
+      const empty=make("p","No team members yet. Add the first person to show this section on the website.");
+      empty.className="member-empty";box.append(empty);
+    }
     members.forEach((member,index)=>{
-      const card=make("article");card.className="field";
-      card.append(make("strong","Member "+(index+1)));
+      const card=make("article");card.className="field member-card";
+      const head=make("div");head.className="member-card-head";
+      head.append(make("strong",member.name.trim() || "Member "+(index+1)));
+      const moves=make("div");moves.className="member-moves";
+      for(const [step,label] of [[-1,"Move up"],[1,"Move down"]]) {
+        const button=make("button",step<0?"↑":"↓");
+        button.type="button";button.setAttribute("aria-label",label+" / "+(member.name.trim() || "Member "+(index+1)));
+        button.disabled=!members[index+step];
+        button.onclick=()=>{
+          const latest=collectMembersFromForm();
+          const next=index+step;if(!latest[next]) return;
+          [latest[index],latest[next]]=[latest[next],latest[index]];
+          stage(field,JSON.stringify(latest));renderFields();
+        };
+        moves.append(button);
+      }
+      head.append(moves);card.append(head);
       for(const [key,label] of [["name","Name"],["role","Role"]]) {
         const wrap=make("label",label), input=make("input");
-        input.value=member[key];input.oninput=()=>{member[key]=input.value;save();};wrap.append(input);card.append(wrap);
+        input.value=member[key];input.maxLength=90;input.dataset.member=key;input.placeholder=key==="name"?"Full name":"Photographer, planner, editor…";
+        input.oninput=()=>{member[key]=input.value;save();head.querySelector("strong").textContent=member.name.trim() || "Member "+(index+1);};
+        wrap.append(input);card.append(wrap);
       }
       const image=make("img");image.alt="Member portrait";image.hidden=!member.image;
       if(member.image) image.src=member.image;
+      const urlWrap=make("label","Image of the person"), url=make("input");
+      url.value=member.image;url.dataset.member="image";url.placeholder="Upload a portrait or paste an image address";
+      url.oninput=()=>{
+        member.image=url.value.trim();
+        url.setCustomValidity(!member.image || Studio.valid("image",member.image)?"":"Enter a valid image address.");
+        if(Studio.valid("image",member.image)) {image.src=member.image;image.hidden=false;}
+        else if(!member.image) image.hidden=true;
+        save();
+      };
+      urlWrap.append(url);
       const label=make("label","Upload portrait"),picker=make("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";
       picker.onchange=async()=>{
         if(!picker.files.length) return;
         busy=true;publishState();status.textContent="Uploading portrait...";
-        try {member.image=await upload(picker.files[0]);image.src=member.image;image.hidden=false;save();}
+        try {
+          const uploaded=await upload(picker.files[0]);
+          const latest=collectMembersFromForm();
+          if(latest[index]) latest[index].image=uploaded;
+          stage(field,JSON.stringify(latest));
+          renderFields();
+          status.textContent="Portrait uploaded. Publish this section to sync the website.";
+        }
         catch(error){status.textContent=error.message;}
         finally{busy=false;publishState();}
       };
       const remove=make("button","Remove member");
-      remove.onclick=()=>{members.splice(index,1);save();renderFields();};
-      label.append(picker);card.append(image,label,remove);box.append(card);
+      remove.type="button";
+      remove.onclick=()=>{const latest=collectMembersFromForm();latest.splice(index,1);stage(field,JSON.stringify(latest));renderFields();};
+      label.append(picker);card.append(image,urlWrap,label,remove);box.append(card);
     });
     const add=make("button","Add team member");
-    add.onclick=()=>{members.push({name:"",role:"",image:""});save();renderFields();$("fields").querySelectorAll('input:not([type=file])')[members.length*2-2]?.focus();};
+    add.type="button";add.className="primary add-member";
+    add.onclick=()=>{const latest=collectMembersFromForm();latest.push({name:"",role:"",image:""});stage(field,JSON.stringify(latest));renderFields();$("fields").querySelector(".member-card:last-of-type input")?.focus();};
     box.append(add);return box;
   }
+  function invitationPriceLabel(value) {
+    return value && Studio.valid("price",value) ? "₹"+value : "Price on request";
+  }
+  function addInvitation() {
+    if(busy) return;
+    if(section!=="designs") {section="designs";}
+    category="Invitations";
+    const id=crypto.randomUUID();
+    stage({key:"invite_"+id+"_name",value:""},"New invitation");
+    render();
+    const details=$("fields").querySelector('[data-invite="'+id+'"]');
+    if(details) {
+      details.open=true;
+      details.scrollIntoView({block:"nearest",behavior:"smooth"});
+      details.querySelector("input")?.focus();
+      details.querySelector("input")?.select();
+    }
+  }
   function invitationControls(values) {
-    const box=make("div"), add=make("button","Add invitation");
-    box.className="invitation-editor";add.className="primary add-invitation";
-    box.append(add);
+    const box=make("div");box.className="invitation-editor";
     const extra=(key,label,type="text")=>({key,label,type,value:""});
-    const originals=[...source.querySelectorAll(".design-grid [data-design]")];
-    const items=originals.map(button=>{
+    const originals=[...source.querySelectorAll(".design-grid [data-design]")].map(button=>{
       const title=fields.find(f=>f.element===button && f.textNode);
       const image=fields.find(f=>f.element===button.querySelector("img") && f.type==="image");
       return {id:button.dataset.design,title,image,custom:false};
     });
-    for(const key of Object.keys(values).filter(k=>/^invite_[\w-]+_name$/.test(k) && values[k]!=null).sort()) {
+    const custom=Object.keys(values).filter(k=>/^invite_[\w-]+_name$/.test(k) && values[k]!=null).reverse().map(key=>{
       const id=key.slice(7,-5);
-      items.push({id,title:extra(key,"Design name"),image:extra("invite_"+id+"_image","Cover image","image"),custom:true});
-    }
+      return {id,title:extra(key,"Design name"),image:extra("invite_"+id+"_image","Cover image","image"),custom:true};
+    });
+    const items=[...custom,...originals];
+    const toolbar=make("div");toolbar.className="invitation-toolbar";
+    const heading=make("div");
+    heading.append(make("strong","Invitation designs"),make("span",items.length+" designs in the catalogue"));
+    const add=make("button","Add invitation");add.type="button";add.className="primary add-invitation";
+    add.onclick=addInvitation;toolbar.append(heading,add);box.append(toolbar);
+    const help=make("p","Add a new cover, name and price, then save it to show the design on the website.");
+    help.className="invitation-help";box.append(help);
     for(const item of items) {
-      const details=make("details"),summary=make("summary",values[item.title.key] || item.title.value || "New invitation");
-      details.className="extra-fields invitation-row";details.dataset.invite=item.id;details.append(summary);
+      const name=values[item.title.key] || item.title.value || "New invitation";
+      const src=values[item.image.key] || item.image.value || "";
+      const price=values["price_"+item.id] || "";
+      const details=make("details");
+      details.className="invitation-row"+(item.custom?" is-custom":"");
+      details.dataset.invite=item.id;
+      const summary=make("summary");
+      const thumb=make("img");thumb.alt="";thumb.className="invitation-thumb";
+      if(src && Studio.valid("image",src)) thumb.src=src; else thumb.classList.add("is-empty");
+      const meta=make("span");meta.className="invitation-meta";
+      const titleText=make("span",name);titleText.className="invitation-name";
+      const sub=make("small",invitationPriceLabel(price));sub.className="invitation-price-label";
+      meta.append(titleText,sub);
+      const info=make("small",item.custom && !Studio.valid("image",src)?"Cover image required":item.custom?"New design":"");
+      info.className="invitation-status";
+      summary.append(thumb,meta,info);details.append(summary);
       const keys=[item.title.key,item.image.key,"price_"+item.id];
-      const info=make("small",item.custom && !Studio.valid("image",values[item.image.key])?"Cover image required":"");
-      info.className="invitation-status";summary.append(info);
       const title=control({...item.title,label:"Design name"},values);
-      title.querySelector("input,textarea").addEventListener("input",e=>{summary.textContent=e.target.value || "New invitation";});
-      const price=control(extra("price_"+item.id,"Price in rupees","price"),values);
-      details.append(title,control({...item.image,label:"Cover image"},values),price);
+      title.querySelector("input,textarea").addEventListener("input",e=>{
+        titleText.textContent=e.target.value || "New invitation";
+      });
+      const cover=control({...item.image,label:"Cover image"},values);
+      const priceField=control(extra("price_"+item.id,"Price in rupees","price"),values);
+      priceField.querySelector("input").addEventListener("input",e=>{
+        sub.textContent=invitationPriceLabel(e.target.value);
+      });
+      details.append(title,cover,priceField);
       const actions=make("div");actions.className="invitation-actions";
-      const saveCard=make("button","Save invitation");saveCard.className="primary";
+      const saveCard=make("button","Save invitation");saveCard.type="button";saveCard.className="primary";
       saveCard.onclick=()=>publishSection(keys);
       actions.append(saveCard);
       if(item.custom) {
-        const remove=make("button","Remove invitation");
+        const remove=make("button","Remove invitation");remove.type="button";
         remove.onclick=()=>{for(const key of [item.title.key,item.image.key,"price_"+item.id]) stage({key,value:null},null);renderFields();};
         actions.append(remove);
       }
       details.append(actions);box.append(details);
     }
-    add.onclick=()=>{
-      const id=crypto.randomUUID();
-      stage(extra("invite_"+id+"_name","Design name"),"New invitation");
-      renderFields();
-      const details=$("fields").querySelector('[data-invite="'+id+'"]');
-      details.open=true;details.querySelector("input").select();
-    };
+    const footer=make("button","Add invitation");footer.type="button";footer.className="primary add-invitation";
+    footer.onclick=addInvitation;box.append(footer);
     return box;
   }
   function renderFields() {
@@ -250,7 +417,7 @@
       for(const row of $("fields").querySelectorAll("[data-invite]")) row.open=opened.includes(row.dataset.invite);
       publishState();return;
     }
-    if(category==="Members") { $("fields").replaceChildren(memberControls(visible[0],values));publishState();return; }
+    if(category==="Members") { $("fields").replaceChildren(memberControls(visible[0] || fields.find(f=>f.key==="members"),values));publishState();return; }
     if(category==="Slides" || category==="Layout") {
       $("fields").replaceChildren(category==="Slides"?slideControls(values):orderControls());publishState();return;
     }
@@ -269,6 +436,7 @@
     if(section==="designs") groups.unshift("Invitations");
     if (!groups.includes(category)) category=groups[0];
     $("section-name").textContent=Studio.names[section];navigation();$("tabs").replaceChildren();
+    $("add-invitation").hidden=!(section==="designs" && category==="Invitations");
     for (const group of groups) {
       const button=make("button",group);button.setAttribute("aria-pressed",String(group===category));
       button.onclick=()=>{category=group;render();};$("tabs").append(button);
@@ -277,6 +445,7 @@
     renderFields();sendPreview();
   }
   $("manage-order").onclick=()=>{if(!busy){section="layout";category="Layout";render();}};
+  $("add-invitation").onclick=()=>addInvitation();
   $("search").oninput=navigation;
   if (location.protocol==="file:") {
     $("login-status").textContent="Open the editor through your website or local web server to sign in.";
@@ -332,9 +501,40 @@
     session={token:data.id_token,refresh:data.refresh_token,expires:Date.now()+Number(data.expires_in)*1000};
     return session.token;
   }
+  function syncFormDrafts() {
+    if(section==="team") {
+      const field=fields.find(f=>f.key==="members");
+      if(field && $("fields").querySelector(".member-card, .add-member")) stage(field,JSON.stringify(collectMembersFromForm()));
+    }
+    for(const input of $("fields").querySelectorAll("input[id^='field-'], textarea[id^='field-'], select[id^='field-']")) {
+      const field=fields.find(f=>f.key===input.id.slice(6));
+      if(!field) continue;
+      const current=sectionValues()[field.key] ?? field.value;
+      const next=field.type==="color" && !current && input.value==="#ffffff"?"":input.value;
+      if(next!==current) stage(field,next);
+    }
+  }
   $("publish").onclick=()=>publishSection();
   async function publishSection(keys) {
     if(busy) return;
+    try {
+    syncFormDrafts();
+    if(section==="team") {
+      const formMembers=collectMembersFromForm();
+      const missing=formMembers.findIndex(member=>(member.role.trim() || member.image.trim()) && !member.name.trim());
+      if(missing>=0) {
+        category="Members";render();
+        const card=$("fields").querySelectorAll(".member-card")[missing];
+        card?.querySelector('[data-member="name"]')?.focus();
+        status.textContent="Add a name for "+(card?.querySelector("strong")?.textContent || "each team member")+" before publishing.";
+        return;
+      }
+      const members=preparedMembers(formMembers);
+      if(members.some(member=>member.image && !Studio.valid("image",member.image))) {category="Members";render();status.textContent="Check the portrait address for each team member.";return;}
+      const packed=JSON.stringify(members);
+      if(!Studio.valid("members",packed)) {category="Members";render();status.textContent="Team members could not be saved. Shorten the list or image addresses.";return;}
+      if((sectionValues().members ?? "[]")!==packed) stage(fields.find(f=>f.key==="members") || {key:"members",value:"[]"}, packed);
+    }
     const pending=drafts[section] || {};
     const edits=Object.fromEntries(Object.entries(pending).filter(([key])=>!keys || keys.includes(key)));
     if(!Object.keys(edits).length) {status.textContent="Already saved.";return;}
@@ -375,6 +575,7 @@
     } catch(error){status.textContent=error.message;}
     finally{busy=false;publishState();$("signout").disabled=false;
       $("publish").textContent="Publish section";$("publish").removeAttribute("aria-busy");}
+    } catch(error) { status.textContent=error.message || "This section could not be published."; }
   };
   function showInvitationError(id,message) {
     category="Invitations";render();

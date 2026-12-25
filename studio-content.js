@@ -23,7 +23,7 @@ window.Studio = (() => {
         return Array.isArray(members) && members.every(m=>m && typeof m.name==="string" && typeof m.role==="string" && (m.image==="" || valid("image",m.image)));
       } catch {return false;}
     }
-    if (type === "link") return /^(#[\w-]+|https:\/\/[^\s\\]+|tel:\+?[\d ()-]+|mailto:[^\s]+)$/i.test(value);
+    if (type === "link") return /^(#[\w-]+|assets\/[\w/-]+\.pdf|https:\/\/[^\s\\]+|tel:\+?[\d ()-]+|mailto:[^\s]+)$/i.test(value);
     if (type === "color") return /^#[0-9a-f]{6}$/i.test(value);
     if (type === "price") return value==="" || /^\d{1,12}(?:\.\d{1,2})?$/.test(value);
     if (type === "count") return /^[1-5]$/.test(value);
@@ -42,8 +42,20 @@ window.Studio = (() => {
     description:[".hero-copy > p:not(.eyebrow)","Description"]
   };
   function pageOrder(doc,value="") {
-    const ids=Array.from(doc.querySelectorAll("main > section"),el=>el.id);
-    return [...new Set([...value.split(",").filter(id=>ids.includes(id)),...ids])];
+    const ids=Array.from(doc.querySelectorAll("main > section"),el=>el.id).filter(Boolean);
+    const saved=[...new Set(String(value).split(",").map(id=>id.trim()).filter(id=>ids.includes(id)))];
+    if (!saved.length) return ids;
+    const result=[...saved];
+    for (const id of ids) {
+      if (result.includes(id)) continue;
+      let insertAt=0;
+      for (let i=ids.indexOf(id)-1;i>=0;i--) {
+        const at=result.indexOf(ids[i]);
+        if (at>=0) { insertAt=at+1; break; }
+      }
+      result.splice(insertAt,0,id);
+    }
+    return result;
   }
   function fields(doc, section, catalog) {
     if(section==="layout") {
@@ -82,7 +94,7 @@ window.Studio = (() => {
       }
       return result;
     }
-    const generated = "#session-result, #event-panel h3, #event-panel .event-copy > p, #event-panel ul, #event-panel img, #sessions figure img, .hgg-still img, .album-view figure img";
+    const generated = "#session-result, #event-panel h3, #event-panel .event-copy > p, #event-panel ul, #event-panel img, #sessions figure img, .hgg-still img, .album-view figure img, .team-grid";
     for (const el of [root,...root.querySelectorAll("*")]) {
       if (el.closest("svg, script, style, canvas," + generated)) continue;
       element=el;
@@ -161,16 +173,29 @@ window.Studio = (() => {
     if(section==="team") {
       add("members","Members","Team members","members","[]",value=>{
         const grid=root.querySelector(".team-grid");
-        const members=JSON.parse(value).filter(m=>m.name.trim());
+        let parsed=[];
+        try { parsed=JSON.parse(value); } catch { parsed=[]; }
+        const members=(Array.isArray(parsed)?parsed:[]).filter(m=>m && String(m.name||"").trim());
         grid.replaceChildren(...members.map(member=>{
           const card=doc.createElement("article");
+          card.className="team-card";
+          const nameText=String(member.name).trim();
           if(member.image) {
-            const photo=doc.createElement("img");photo.src=member.image;photo.alt=member.name;photo.loading="lazy";card.append(photo);
+            const photo=doc.createElement("img");photo.src=member.image;photo.alt=nameText;photo.loading="lazy";card.append(photo);
+          } else {
+            const fallback=doc.createElement("div");
+            fallback.className="team-photo-fallback";
+            fallback.setAttribute("aria-hidden","true");
+            fallback.textContent=nameText.charAt(0).toUpperCase();
+            card.append(fallback);
           }
-          const name=doc.createElement("h3");name.textContent=member.name;
-          const role=doc.createElement("p");role.textContent=member.role;card.append(name,role);return card;
+          const name=doc.createElement("h3");name.textContent=nameText;
+          const role=doc.createElement("p");role.textContent=String(member.role||"").trim();
+          card.append(name,role);return card;
         }));
         root.hidden=!members.length;
+        const link=doc.querySelector('#navigation a[href="#team"]');
+        if(link) link.hidden=root.hidden;
       });
     }
     if (catalog[section]) walk(catalog[section],[]);
@@ -199,7 +224,7 @@ window.Studio = (() => {
           const raw=snapshot?.[section]?.[field.key];
           const value=valid(field.type,raw)?raw:field.value;
           const previous=last.has(id)?last.get(id):field.value;
-          if (value===previous) continue;
+          if (value===previous && !(field.type==="members" && !last.has(id))) continue;
           field.apply(value); last.set(id,value);
           if (!changed.includes(section)) changed.push(section);
         }

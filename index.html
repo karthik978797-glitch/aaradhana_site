@@ -158,10 +158,21 @@
         <a href="#home">Home</a>
         <a href="#glass">Glass gallery</a>
         <a href="#services">Services</a>
+        <a href="#designs">Invitations</a>
         <a href="#gallery">Gallery</a>
         <a href="#events">Events</a>
         <a href="#frames">Frames</a>
+        <div class="nav-pricing">
+          <button type="button" class="nav-pricing-toggle" aria-expanded="false" aria-controls="pricing-menu">Pricing</button>
+          <div id="pricing-menu" class="nav-pricing-menu" hidden>
+            <a href="assets/aaradhana-photography-pricing.pdf" download="Aaradhana-Photography-Pricing.pdf">
+              <svg class="icon" aria-hidden="true"><use href="#download"/></svg>
+              Download photography prices
+            </a>
+          </div>
+        </div>
         <a href="#about">About</a>
+        <a href="#team">Team</a>
       </nav>
       <a class="button header-cta" href="#contact">Plan your event <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
       <button class="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>
@@ -591,7 +602,22 @@
     </section>
 
     <section class="section team-section" id="team" aria-labelledby="team-title" hidden>
-      <div class="wrap"><h2 id="team-title">Our <em>team.</em></h2><div class="team-grid"></div></div>
+      <div class="wrap">
+        <div class="section-heading split-heading" data-reveal>
+          <div><p class="eyebrow">The people behind the work</p><h2 id="team-title">Meet our <em>team.</em></h2></div>
+          <p>Photographers, planners and production crew who shape every Aaradhana celebration in Dharmapuri.</p>
+        </div>
+        <div class="team-marquee">
+          <div class="team-viewport">
+            <div class="team-grid"></div>
+          </div>
+          <div class="team-marquee-tools">
+            <button type="button" class="round previous" aria-label="Previous team members"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button type="button" class="team-pause">Pause motion</button>
+            <button type="button" class="round next" aria-label="Next team members"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="section collections" id="collections" aria-labelledby="collections-title">

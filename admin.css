@@ -31,11 +31,16 @@ button[aria-busy=true]::before,.uploading .upload-label::before {content:"";disp
 .live-panel {box-shadow:0 4px 18px #2334270c}
 @media(max-width:600px){#fields>.field{padding:14px}.preview-mask{gap:8px}}
 .slide-editor .field {border:0;border-radius:0;border-top:1px solid var(--line)}
-.slide-picker,.slide-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:14px}
-.slide-picker button {padding:3px;flex:1 1 48px;max-width:92px;font-size:.8rem}
+.slide-picker,.slide-actions,.slide-reorder {display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:14px}
+.slide-help {padding:14px 14px 0;color:#536458;font-size:.88rem}
+.slide-picker button {padding:3px;flex:1 1 48px;max-width:92px;font-size:.8rem;cursor:grab}
+.slide-picker button.dragging {opacity:.5}
+.slide-picker button.drop-target {outline:2px dashed var(--green)}
 .slide-picker img {display:block;width:100%;height:50px;object-fit:cover;border-radius:4px}
 .slide-picker [aria-pressed=true] {outline:2px solid var(--green);font-weight:700}
 .slide-actions {padding-top:0}.slide-actions span {font-size:.85rem;margin-right:auto}
+.slide-reorder {padding-top:0}
+.slide-reorder button {flex:1 1 110px}
 .order-list {padding:0 14px;list-style:none}.order-list li {display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--line)}.order-list span {flex:1}
 #manage-order {background:#2d4538;color:white;border-color:#526754;text-align:left}
 .live-panel small {color:#56685c;font-size:.78rem}
@@ -43,14 +48,43 @@ button[aria-busy=true]::before,.uploading .upload-label::before {content:"";disp
 .edit-labels {margin-left:auto;display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:500}
 .edit-labels input {width:auto}
 @media(max-width:600px){aside #manage-order {grid-column:1/-1}}
-.invitation-editor { padding: 12px; }
-.add-invitation { width:100%; margin-bottom:12px; }
-.invitation-row { border:1px solid var(--line); border-radius:8px; margin-bottom:8px; padding:0 12px; }
-.invitation-row summary { font-weight:600; overflow-wrap:anywhere; }
-.invitation-status { display:block; color:#93612d; font-weight:400; }
-.invitation-actions { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; }
-.invitation-error { color:#a12424; background:#fff1ef; padding:10px; border-radius:6px; margin:8px 0; }
-.invitation-editor .field { min-width:0; padding:12px; }
+.member-editor { padding: 12px; display:grid; gap:10px; }
+.member-help,.member-empty { color:#536458; font-size:.9rem; padding:4px 4px 2px; }
+.member-card-head,.member-moves { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.member-moves button { min-width:38px; padding:6px 10px; }
+.member-card img { width:100%; max-width:180px; height:220px; object-fit:cover; background:#efe8dc; }
+.add-member { width:100%; }
+.invitation-editor { padding: 14px; display:grid; gap:10px; }
+.invitation-toolbar { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid #d9ddd2; border-radius:12px; background:#f7f6f1; }
+.invitation-toolbar strong { display:block; font-size:1rem; }
+.invitation-toolbar span, .invitation-help { color:#536458; font-size:.86rem; }
+.invitation-help { margin:0 2px 4px; }
+.add-invitation { min-width:150px; }
+.invitation-editor > .add-invitation { width:100%; }
+.invitation-row { border:1px solid var(--line); border-radius:12px; background:#fff; overflow:hidden; }
+.invitation-row[open] { border-color:#b7c4b4; box-shadow:0 8px 20px #2334270d; }
+.invitation-row.is-custom { border-color:#d8c39a; }
+.invitation-row summary { display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center; gap:12px; padding:10px 12px; font-weight:600; overflow-wrap:anywhere; cursor:pointer; list-style:none; }
+.invitation-row summary::-webkit-details-marker { display:none; }
+.invitation-thumb { width:64px; height:80px; object-fit:cover; border-radius:8px; background:#efe8dc; }
+.invitation-thumb.is-empty { background:linear-gradient(180deg,#f4efe4,#e7dfd0); }
+.invitation-meta { display:grid; gap:3px; min-width:0; }
+.invitation-name { font-weight:700; }
+.invitation-price-label { color:#6a5a3d; font-weight:600; }
+.invitation-status { color:#93612d; font-weight:600; font-size:.78rem; white-space:nowrap; }
+.invitation-actions { display:flex; flex-wrap:wrap; gap:8px; padding:4px 12px 14px; }
+.invitation-error { color:#a12424; background:#fff1ef; padding:10px; border-radius:6px; margin:8px 12px; }
+.invitation-editor .field { min-width:0; margin:0 12px 10px; padding:12px; border:1px solid #e4e7de; border-radius:10px; }
+.invitation-editor .field img { max-width:120px; height:150px; object-fit:cover; }
+.invitation-editor .field img[hidden] { display:none; }
+#add-invitation { background:#234537; border-color:#234537; color:#fff; font-weight:650; }
+@media(max-width:700px){
+  .invitation-toolbar { flex-wrap:wrap; }
+  .invitation-toolbar .add-invitation, #add-invitation { width:100%; }
+  .invitation-row summary { grid-template-columns:56px minmax(0,1fr); }
+  .invitation-status { grid-column:2; }
+  .invitation-thumb { width:56px; height:72px; }
+}
 .live-panel header { flex-wrap:wrap; }
 .desk, .edit-layout, .live-panel, #fields { min-width:0; }
 @media(max-width:1100px) {
