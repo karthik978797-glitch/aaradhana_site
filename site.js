@@ -255,19 +255,6 @@ resetPhoto.addEventListener("click", () => {
   fileNote.textContent = defaultNote;
 });
 
-const reel = document.querySelector("#reel");
-const movie = reel.querySelector("video");
-function playReel() {
-  reel.showModal();
-  movie.play().catch(() => { movie.controls = true; });
-}
-document.querySelector(".watch").addEventListener("click", playReel);
-document.querySelector("#screening").addEventListener("click", playReel);
-reel.addEventListener("close", () => {
-  movie.pause();
-  movie.currentTime = 0;
-});
-
 const gallery = document.querySelector(".gallery");
 const track = gallery.querySelector(".gallery-track");
 const prints = [...track.querySelectorAll(".print")];
@@ -292,7 +279,7 @@ viewer.addEventListener("keydown", event => {
   if (event.key === "ArrowLeft") viewPrint(activePrint - 1);
   if (event.key === "ArrowRight") viewPrint(activePrint + 1);
 });
-document.querySelectorAll("#reel, #viewer").forEach(dialog => {
+document.querySelectorAll("#viewer").forEach(dialog => {
   dialog.querySelector(".close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
@@ -391,7 +378,6 @@ function updateScroll() {
   }
   header.classList.toggle("solid", scrollY > 48);
   progressBar.style.setProperty("--progress", clamp(scrollY / range));
-  scrubFilm();
   updateGallery();
   updateChapters();
   if (!reducedMotion.matches) updateLayers();
@@ -434,29 +420,9 @@ function loadScript(src) {
     document.head.append(script);
   });
 }
-const film = document.querySelector("#film");
-const filmVideo = film.querySelector("video");
-const filmCaption = film.querySelector("#scene-label");
-const cinematic = matchMedia("(min-width: 851px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)");
-let filmNearby = false;
-
-function prepareFilm() {
-  if (filmNearby && cinematic.matches && !filmVideo.src) {
-    filmVideo.src = movie.getAttribute("src");
-    filmVideo.preload = "auto";
-    filmVideo.load();
-  }
-  queueScrollUpdate();
-}
-
-function loadFeature(target) {
-  if (target === glass) {
-    Promise.allSettled([previewReady, loadScript("vendor/three.min.js")])
-      .then(() => loadScript("glass-gallery.js"));
-  } else {
-    filmNearby = true;
-    prepareFilm();
-  }
+function loadGlass() {
+  Promise.allSettled([previewReady, loadScript("vendor/three.min.js")])
+    .then(() => loadScript("glass-gallery.js"));
 }
 
 if ("IntersectionObserver" in window) {
@@ -464,37 +430,13 @@ if ("IntersectionObserver" in window) {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       nearby.unobserve(entry.target);
-      loadFeature(entry.target);
+      loadGlass();
     }
   }, { rootMargin: "650px" });
   nearby.observe(glass);
-  nearby.observe(film);
 } else {
-  loadFeature(glass);
-  loadFeature(film);
+  loadGlass();
 }
-
-// Only one seek can be in flight. When it finishes, seek to the newest scroll position.
-const scenes = window.studioData.film;
-
-function scrubFilm() {
-  if (!cinematic.matches || !filmNearby || filmVideo.error || filmVideo.readyState < 1) return;
-  const bounds = film.getBoundingClientRect();
-  if (bounds.bottom < 0 || bounds.top > innerHeight) return;
-  const progress = clamp(-bounds.top / Math.max(1, bounds.height - innerHeight));
-  const seconds = progress * (filmVideo.duration - .05);
-  film.style.setProperty("--played", progress);
-  if (!filmVideo.seeking && Math.abs(filmVideo.currentTime - seconds) > .055) {
-    filmVideo.currentTime = seconds;
-  }
-  const scene = scenes.findLast(([time]) => seconds >= time);
-  if (scene && filmCaption.textContent !== scene[1]) filmCaption.textContent = scene[1];
-}
-
-filmVideo.addEventListener("loadedmetadata", queueScrollUpdate);
-filmVideo.addEventListener("seeked", queueScrollUpdate);
-filmVideo.addEventListener("error", () => film.classList.add("poster-only"));
-cinematic.addEventListener("change", prepareFilm);
 
 const sessionOptions = document.querySelector(".session-choices");
 const sessionResult = document.querySelector("#session-result");
@@ -569,10 +511,6 @@ window.addEventListener("studio-change", ({detail}) => {
     updateFrame();
   }
   if (detail.includes("gallery") && viewer.open) viewPrint(activePrint);
-  if (detail.includes("film") || detail.includes("reel")) {
-    if (filmVideo.hasAttribute("src")) filmVideo.src=movie.getAttribute("src");
-    queueScrollUpdate();
-  }
 });
 
 window.addEventListener("studio-focus",({detail:{section,field}})=>{

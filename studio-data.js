@@ -56,17 +56,6 @@ events: {
     image: "assets/concert.webp", alt: "Concert audience under colourful stage lights"
   }
 },
-film: [
-  [0, "A morning in the hills"],
-  [2.75, "Bridal preparations"],
-  [5.25, "A shower of petals"],
-  [7.75, "The ceremony"],
-  [10.25, "Just married"],
-  [12.75, "The venue at dusk"],
-  [15.25, "The reception"],
-  [17.75, "The first dance"],
-  [20.25, "A moment together"]
-],
 sessions: [
   {
     file: "assets/family.webp",

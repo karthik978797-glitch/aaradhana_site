@@ -887,3 +887,7 @@ body[data-preview-section="studio-intro"] #studio-intro .intro-lockup, body[data
 .hero-instagram { display:inline-flex; align-items:center; gap:.5rem; margin-top:8px; min-height:44px; color:#f9dfad; font-size:.87rem; font-weight:600; text-shadow:0 1px 4px #17110f; }
 .hero-instagram:hover { text-decoration:underline; text-underline-offset:4px; }
 .follow-instagram { justify-self:start; max-width:100%; }
+.wedding-prints,.team-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:clamp(14px,2.5vw,38px);margin-top:2rem}
+.wedding-prints figure {margin:0}.wedding-prints img,.team-grid img {width:100%;aspect-ratio:4/5;display:block;object-fit:cover;border-radius:4px}
+.wedding-prints figcaption,.team-grid h3 {margin-top:.8rem}.team-grid article {max-width:380px}.team-section[hidden]{display:none}
+body[data-preview-section="team"] .team-section[hidden]{display:block}

@@ -56,7 +56,7 @@
         button.ondragover=event=>{if(draggedSection)event.preventDefault();};
         button.ondrop=event=>{event.preventDefault();if(draggedSection) moveSection(draggedSection,key);draggedSection=null;};
       }
-      button.onclick=()=>{section=key;category=key==="home"?"Slides":"Content";render();};
+      button.onclick=()=>{section=key;category=key==="home"?"Slides":key==="team"?"Members":"Content";render();};
       $("sections").append(button);
     }
   }
@@ -166,9 +166,39 @@
     }
     return card;
   }
+  function memberControls(field,values) {
+    const members=JSON.parse(values.members || "[]");
+    const box=make("div");
+    const save=()=>stage(field,JSON.stringify(members));
+    members.forEach((member,index)=>{
+      const card=make("article");card.className="field";
+      card.append(make("strong","Member "+(index+1)));
+      for(const [key,label] of [["name","Name"],["role","Role"]]) {
+        const wrap=make("label",label), input=make("input");
+        input.value=member[key];input.oninput=()=>{member[key]=input.value;save();};wrap.append(input);card.append(wrap);
+      }
+      const image=make("img");image.alt="Member portrait";image.hidden=!member.image;
+      if(member.image) image.src=member.image;
+      const label=make("label","Upload portrait"),picker=make("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";
+      picker.onchange=async()=>{
+        if(!picker.files.length) return;
+        busy=true;publishState();status.textContent="Uploading portrait...";
+        try {member.image=await upload(picker.files[0]);image.src=member.image;image.hidden=false;save();}
+        catch(error){status.textContent=error.message;}
+        finally{busy=false;publishState();}
+      };
+      const remove=make("button","Remove member");
+      remove.onclick=()=>{members.splice(index,1);save();renderFields();};
+      label.append(picker);card.append(image,label,remove);box.append(card);
+    });
+    const add=make("button","Add team member");
+    add.onclick=()=>{members.push({name:"",role:"",image:""});save();renderFields();$("fields").querySelectorAll('input:not([type=file])')[members.length*2-2]?.focus();};
+    box.append(add);return box;
+  }
   function renderFields() {
     const visible=fields.filter(f=>f.group===category);
     const values=sectionValues();
+    if(category==="Members") { $("fields").replaceChildren(memberControls(visible[0],values));publishState();return; }
     if(category==="Slides" || category==="Layout") {
       $("fields").replaceChildren(category==="Slides"?slideControls(values):orderControls());publishState();return;
     }
@@ -183,7 +213,7 @@
   }
   function render() {
     fields=Studio.fields(source,section,window.studioData);
-    const groups=["Slides","Layout","Content","Media","Links","Appearance"].filter(g=>fields.some(f=>f.group===g));
+    const groups=["Members","Slides","Layout","Content","Media","Links","Appearance"].filter(g=>fields.some(f=>f.group===g));
     if (!groups.includes(category)) category=groups[0];
     $("section-name").textContent=Studio.names[section];navigation();$("tabs").replaceChildren();
     for (const group of groups) {

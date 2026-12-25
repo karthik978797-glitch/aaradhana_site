@@ -7,16 +7,22 @@ window.Studio = (() => {
     layout: "Page order", seo: "Search & sharing", "studio-intro": "Opening sequence", header: "Header & navigation",
     home: "Homepage hero", glass: "Glass gallery", services: "Services", designs: "Invitation catalogue",
     gallery: "Wedding gallery", instagram: "Instagram portfolio", photography: "Photography",
-    film: "Wedding films", production: "Production equipment", venue: "Venue coverage", events: "Event planning",
+    film: "Wedding photo gallery", production: "Production equipment", venue: "Venue coverage", events: "Event planning",
     sessions: "Portrait sessions", frames: "Frame studio", albums: "Wedding albums", invitations: "Wedding invitations",
     about: "About the studio", collections: "Coverage options", faq: "Booking questions", contact: "Contact & enquiry",
-    reel: "Showreel player", viewer: "Photo viewer", footer: "Footer", whatsapp: "WhatsApp contact"
+    team: "Our team", viewer: "Photo viewer", footer: "Footer", whatsapp: "WhatsApp contact"
   };
   const fonts = ["Original", "Georgia", "Cormorant Garamond", "DM Sans", "Arial", "Verdana"];
   const types = {h1:"Headline",h2:"Section heading",h3:"Heading",p:"Paragraph",a:"Link label",button:"Button",em:"Emphasis",label:"Form label",li:"List item",option:"Option",summary:"Question"};
   function valid(type, value) {
     if (typeof value !== "string" || value.length > 8000) return false;
     if (type === "image" || type === "video") return /^(assets\/[\w/-]+\.[\w]+|https:\/\/[^\s\\]+)$/i.test(value);
+    if (type === "members") {
+      try {
+        const members=JSON.parse(value);
+        return Array.isArray(members) && members.every(m=>m && typeof m.name==="string" && typeof m.role==="string" && (m.image==="" || valid("image",m.image)));
+      } catch {return false;}
+    }
     if (type === "link") return /^(#[\w-]+|https:\/\/[^\s\\]+|tel:\+?[\d ()-]+|mailto:[^\s]+)$/i.test(value);
     if (type === "color") return /^#[0-9a-f]{6}$/i.test(value);
     if (type === "count") return /^[1-5]$/.test(value);
@@ -150,6 +156,21 @@ window.Studio = (() => {
       }
       catalog.heroCount="3";
       add("slide_count","Slides","Number of photos","count","3",v=>{catalog.heroCount=v;});
+    }
+    if(section==="team") {
+      add("members","Members","Team members","members","[]",value=>{
+        const grid=root.querySelector(".team-grid");
+        const members=JSON.parse(value).filter(m=>m.name.trim());
+        grid.replaceChildren(...members.map(member=>{
+          const card=doc.createElement("article");
+          if(member.image) {
+            const photo=doc.createElement("img");photo.src=member.image;photo.alt=member.name;photo.loading="lazy";card.append(photo);
+          }
+          const name=doc.createElement("h3");name.textContent=member.name;
+          const role=doc.createElement("p");role.textContent=member.role;card.append(name,role);return card;
+        }));
+        root.hidden=!members.length;
+      });
     }
     if (catalog[section]) walk(catalog[section],[]);
     for (const [key,label,type,value] of [["background","Background colour","color",""],["foreground","Text colour","color",""],["accent","Accent colour","color",""],["font","Typeface","font","Original"]]) {
