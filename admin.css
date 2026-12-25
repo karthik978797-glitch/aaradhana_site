@@ -43,3 +43,31 @@ button[aria-busy=true]::before,.uploading .upload-label::before {content:"";disp
 .edit-labels {margin-left:auto;display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:500}
 .edit-labels input {width:auto}
 @media(max-width:600px){aside #manage-order {grid-column:1/-1}}
+.invitation-editor { padding: 12px; }
+.add-invitation { width:100%; margin-bottom:12px; }
+.invitation-row { border:1px solid var(--line); border-radius:8px; margin-bottom:8px; padding:0 12px; }
+.invitation-row summary { font-weight:600; overflow-wrap:anywhere; }
+.invitation-status { display:block; color:#93612d; font-weight:400; }
+.invitation-actions { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; }
+.invitation-error { color:#a12424; background:#fff1ef; padding:10px; border-radius:6px; margin:8px 0; }
+.invitation-editor .field { min-width:0; padding:12px; }
+.live-panel header { flex-wrap:wrap; }
+.desk, .edit-layout, .live-panel, #fields { min-width:0; }
+@media(max-width:1100px) {
+  .edit-layout { grid-template-columns:minmax(0,1fr); }
+  .live-panel { grid-row:1; position:relative; top:auto; }
+  .live-panel iframe { height:clamp(250px,42vh,440px); }
+}
+@media(max-width:850px) {
+  #workspace { grid-template-columns:minmax(0,1fr); }
+  aside { position:relative; height:auto; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  aside nav { grid-column:1/-1; display:flex; overflow:auto; }
+  aside nav button { width:auto; flex:0 0 auto; }
+  aside .search, aside #manage-order { grid-column:1/-1; }
+  #signout { grid-row:1;grid-column:2; }
+  .desk { padding:16px; }
+  .toolbar { gap:8px; }
+  .actions { width:100%; }
+  #publish { width:100%; }
+}
+@media(max-width:480px){.field-head{flex-wrap:wrap}.live-panel header{gap:5px}.live-panel iframe{height:270px}.invitation-actions button{flex:1 1 auto}}

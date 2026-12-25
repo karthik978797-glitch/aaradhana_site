@@ -198,6 +198,7 @@
   }
   function invitationControls(values) {
     const box=make("div"), add=make("button","Add invitation");
+    box.className="invitation-editor";add.className="primary add-invitation";
     box.append(add);
     const extra=(key,label,type="text")=>({key,label,type,value:""});
     const originals=[...source.querySelectorAll(".design-grid [data-design]")];
@@ -212,17 +213,24 @@
     }
     for(const item of items) {
       const details=make("details"),summary=make("summary",values[item.title.key] || item.title.value || "New invitation");
-      details.className="extra-fields";details.dataset.invite=item.id;details.append(summary);
+      details.className="extra-fields invitation-row";details.dataset.invite=item.id;details.append(summary);
+      const keys=[item.title.key,item.image.key,"price_"+item.id];
+      const info=make("small",item.custom && !Studio.valid("image",values[item.image.key])?"Cover image required":"");
+      info.className="invitation-status";summary.append(info);
       const title=control({...item.title,label:"Design name"},values);
       title.querySelector("input,textarea").addEventListener("input",e=>{summary.textContent=e.target.value || "New invitation";});
       const price=control(extra("price_"+item.id,"Price in rupees","price"),values);
       details.append(title,control({...item.image,label:"Cover image"},values),price);
+      const actions=make("div");actions.className="invitation-actions";
+      const saveCard=make("button","Save invitation");saveCard.className="primary";
+      saveCard.onclick=()=>publishSection(keys);
+      actions.append(saveCard);
       if(item.custom) {
         const remove=make("button","Remove invitation");
         remove.onclick=()=>{for(const key of [item.title.key,item.image.key,"price_"+item.id]) stage({key,value:null},null);renderFields();};
-        details.append(remove);
+        actions.append(remove);
       }
-      box.append(details);
+      details.append(actions);box.append(details);
     }
     add.onclick=()=>{
       const id=crypto.randomUUID();
@@ -236,7 +244,12 @@
   function renderFields() {
     const visible=fields.filter(f=>f.group===category);
     const values=sectionValues();
-    if(category==="Invitations") { $("fields").replaceChildren(invitationControls(values));publishState();return; }
+    if(category==="Invitations") {
+      const opened=[...$("fields").querySelectorAll("[data-invite][open]")].map(row=>row.dataset.invite);
+      $("fields").replaceChildren(invitationControls(values));
+      for(const row of $("fields").querySelectorAll("[data-invite]")) row.open=opened.includes(row.dataset.invite);
+      publishState();return;
+    }
     if(category==="Members") { $("fields").replaceChildren(memberControls(visible[0],values));publishState();return; }
     if(category==="Slides" || category==="Layout") {
       $("fields").replaceChildren(category==="Slides"?slideControls(values):orderControls());publishState();return;
@@ -319,15 +332,20 @@
     session={token:data.id_token,refresh:data.refresh_token,expires:Date.now()+Number(data.expires_in)*1000};
     return session.token;
   }
-  $("publish").onclick=async()=>{
-    const edits=drafts[section] || {};
+  $("publish").onclick=()=>publishSection();
+  async function publishSection(keys) {
+    if(busy) return;
+    const pending=drafts[section] || {};
+    const edits=Object.fromEntries(Object.entries(pending).filter(([key])=>!keys || keys.includes(key)));
+    if(!Object.keys(edits).length) {status.textContent="Already saved.";return;}
     if(section==="designs") {
       const values=sectionValues();
       for(const [key,value] of Object.entries(values)) {
-        if(key.startsWith("price_") && value && !Studio.valid("price",value)) {status.textContent="Enter a rupee amount with up to two decimal places.";return;}
+        if(keys && !keys.includes(key)) continue;
+        if(key.startsWith("price_") && value && !Studio.valid("price",value)) {showInvitationError(key.slice(6),"Enter a rupee amount with up to two decimal places.");return;}
         if(key.startsWith("invite_") && key.endsWith("_name") && value!=null &&
           (!value.trim() || !Studio.valid("image",values[key.slice(0,-5)+"_image"]))) {
-          status.textContent="Each new invitation needs a design name and a cover image.";return;
+          showInvitationError(key.slice(7,-5),"Add a design name and upload a cover image before saving.");return;
         }
       }
     }
@@ -350,11 +368,24 @@
       for (const key of Object.keys(merged)) if (merged[key]===null) delete merged[key];
       const write=await request(url,{method:"PUT",headers:{"Content-Type":"application/json","if-match":latest.headers.get("ETag")},body:JSON.stringify(Object.keys(merged).length?merged:null)});
       if (write.status===412) throw Error("The section changed during publishing. Try again to review the latest version.");
-      await json(write);saved[section]=merged;delete drafts[section];render();status.textContent="Published. The website is updating live.";
+      await json(write);saved[section]=merged;
+      for(const key of Object.keys(edits)) delete pending[key];
+      if(!Object.keys(pending).length) delete drafts[section];
+      render();status.textContent=keys?"Invitation saved. The website is updating live.":"Published. The website is updating live.";
     } catch(error){status.textContent=error.message;}
     finally{busy=false;publishState();$("signout").disabled=false;
       $("publish").textContent="Publish section";$("publish").removeAttribute("aria-busy");}
   };
+  function showInvitationError(id,message) {
+    category="Invitations";render();
+    const row=$("fields").querySelector('[data-invite="'+CSS.escape(id)+'"]');
+    if(row) {
+      row.open=true;
+      const notice=make("p",message);notice.className="invitation-error";notice.setAttribute("role","alert");row.append(notice);
+      row.scrollIntoView({block:"center",behavior:"instant"});
+    }
+    status.textContent=message;
+  }
   const panel=document.querySelector(".live-panel"),frame=panel.querySelector("iframe");
   let previewTimer;
   function previewState(state) {

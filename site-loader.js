@@ -25,7 +25,10 @@
             target.classList.add("title-loaded");
           }
           target.showModal();
-        } else (target || document.getElementById("home")).scrollIntoView({behavior:"instant"});
+        } else {
+          history.replaceState(null,"","#"+(target?.id || "home"));
+          (target || document.getElementById("home")).scrollIntoView({behavior:"instant"});
+        }
       }
       if(Number.isInteger(event.data.slide)) {
         document.querySelector(".hero-media").dataset.active=String(event.data.slide);
@@ -79,7 +82,11 @@
       script.src=src; script.async=false; script.onload=resolve; script.onerror=reject;
       document.head.append(script);
     })));
-    if (preview) requestAnimationFrame(()=>parent.postMessage({type:"studio-rendered"},location.origin));
+    if (preview) requestAnimationFrame(()=>{
+      const target=document.getElementById(document.body.dataset.previewSection);
+      if(target && target.tagName!=="DIALOG") target.scrollIntoView({behavior:"instant"});
+      parent.postMessage({type:"studio-rendered"},location.origin);
+    });
   } catch {
     if (preview) parent.postMessage({type:"studio-error"},location.origin);
   } finally {
