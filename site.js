@@ -526,7 +526,14 @@ function syncTeamNav() {
   const link=navigation.querySelector('a[href="#team"]');
   if (link) link.hidden=Boolean(team?.hidden);
 }
-syncTeamNav();
+function syncSectionNav() {
+  for (const link of document.querySelectorAll('a[href^="#"]')) {
+    const target=document.getElementById(link.hash.slice(1));
+    if (target?.matches("main > section")) link.hidden=target.hidden;
+  }
+  syncTeamNav();
+}
+syncSectionNav();
 
 const teamSection=document.getElementById("team");
 const teamMarquee=teamSection?.querySelector(".team-marquee");
@@ -645,7 +652,7 @@ if (teamMarquee) {
 }
 
 window.addEventListener("studio-change", ({detail}) => {
-  if (detail.includes("team") || detail.includes("header") || detail.includes("layout")) syncTeamNav();
+  if (detail.includes("team") || detail.includes("header") || detail.includes("layout")) syncSectionNav();
   if (detail.includes("team")) setupTeamMarquee();
   if (detail.includes("layout")) measureGallery();
   if (detail.includes("events")) renderEvent();

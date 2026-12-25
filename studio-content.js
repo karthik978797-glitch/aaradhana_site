@@ -57,11 +57,32 @@ window.Studio = (() => {
     }
     return result;
   }
+  function pageHidden(doc,value="") {
+    const ids=Array.from(doc.querySelectorAll("main > section"),el=>el.id).filter(Boolean);
+    return [...new Set(String(value).split(",").map(id=>id.trim()).filter(id=>ids.includes(id) && id!=="home"))];
+  }
+  function applySectionVisibility(doc,hiddenValue="") {
+    const hidden=pageHidden(doc,hiddenValue);
+    for (const section of doc.querySelectorAll("main > section")) {
+      const off=hidden.includes(section.id);
+      section.toggleAttribute("data-section-off", off);
+      if (section.id==="team") section.hidden=off || !section.querySelector(".team-card");
+      else section.hidden=off;
+    }
+    for (const link of doc.querySelectorAll('a[href^="#"]')) {
+      const target=doc.getElementById(link.hash.slice(1));
+      if (target?.matches("main > section")) link.hidden=target.hidden;
+    }
+  }
   function fields(doc, section, catalog) {
     if(section==="layout") {
       const main=doc.querySelector("main");
-      return [{key:"order",group:"Layout",type:"text",label:"Page order",value:pageOrder(doc).join(","),element:main,
-        apply:value=>{for(const id of pageOrder(doc,value)) main.append(doc.getElementById(id));}}];
+      return [
+        {key:"order",group:"Layout",type:"text",label:"Page order",value:pageOrder(doc).join(","),element:main,
+          apply:value=>{for(const id of pageOrder(doc,value)) main.append(doc.getElementById(id));}},
+        {key:"hidden",group:"Layout",type:"text",label:"Hidden sections",value:"",element:main,
+          apply:value=>applySectionVisibility(doc,value)}
+      ];
     }
     const root = section === "seo" ? doc.head : doc.getElementById(section);
     const result = [], seen = new Map();
@@ -193,7 +214,7 @@ window.Studio = (() => {
           const role=doc.createElement("p");role.textContent=String(member.role||"").trim();
           card.append(name,role);return card;
         }));
-        root.hidden=!members.length;
+        root.hidden=root.hasAttribute("data-section-off") || !members.length;
         const link=doc.querySelector('#navigation a[href="#team"]');
         if(link) link.hidden=root.hidden;
       });
@@ -270,5 +291,5 @@ window.Studio = (() => {
     });
     return ()=>stream.close();
   }
-  return {database,account,uid,names,fonts,pageOrder,slideText,fields,valid,bind,watch};
+  return {database,account,uid,names,fonts,pageOrder,pageHidden,applySectionVisibility,slideText,fields,valid,bind,watch};
 })();

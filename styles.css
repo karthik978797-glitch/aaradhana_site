@@ -902,6 +902,8 @@ body[data-preview-section="studio-intro"] #studio-intro .intro-lockup, body[data
 .wedding-prints figcaption {margin-top:.8rem}
 .team-section[hidden]{display:none}
 #navigation a[href="#team"][hidden]{display:none}
+main > section[hidden], a[href^="#"][hidden]{display:none}
+body[data-preview-section] main > section[hidden][data-preview-visible]{display:block}
 body[data-preview-section="team"] .team-section[hidden]{display:block}
 .team-marquee {margin-top:2.2rem}
 .team-viewport {overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);cursor:grab;touch-action:pan-y}

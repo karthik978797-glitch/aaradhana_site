@@ -42,6 +42,14 @@ button[aria-busy=true]::before,.uploading .upload-label::before {content:"";disp
 .slide-reorder {padding-top:0}
 .slide-reorder button {flex:1 1 110px}
 .order-list {padding:0 14px;list-style:none}.order-list li {display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--line)}.order-list span {flex:1}
+.section-toggle {display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;white-space:nowrap}
+.section-toggle input {width:42px;height:24px;appearance:none;border:0;border-radius:999px;background:#c5cdc0;position:relative;cursor:pointer;padding:0}
+.section-toggle input::after {content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.section-toggle input:checked {background:#234537}
+.section-toggle input:checked::after {transform:translateX(18px)}
+.section-toggle input:disabled {opacity:.55;cursor:default}
+nav button em {float:right;font-style:normal;font-size:.68rem;color:#f0c98a;letter-spacing:.04em}
+.order-list .section-toggle {margin-left:auto}
 #manage-order {background:#2d4538;color:white;border-color:#526754;text-align:left}
 .live-panel small {color:#56685c;font-size:.78rem}
 .slide-editor details summary {color:#516858;font-size:.85rem;cursor:pointer}

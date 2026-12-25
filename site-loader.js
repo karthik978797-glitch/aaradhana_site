@@ -26,8 +26,11 @@
           }
           target.showModal();
         } else {
-          history.replaceState(null,"","#"+(target?.id || "home"));
-          (target || document.getElementById("home")).scrollIntoView({behavior:"instant"});
+          document.querySelectorAll("main > section").forEach(item=>item.removeAttribute("data-preview-visible"));
+          const previewTarget=target || document.getElementById("home");
+          previewTarget?.setAttribute("data-preview-visible","");
+          history.replaceState(null,"","#"+(previewTarget?.id || "home"));
+          previewTarget.scrollIntoView({behavior:"instant"});
         }
       }
       if(Number.isInteger(event.data.slide)) {

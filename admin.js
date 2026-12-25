@@ -27,10 +27,39 @@
     try { return JSON.stringify(preparedMembers(collectMembersFromForm())) !== (saved.team?.members || "[]"); }
     catch { return true; }
   }
+  function layoutValues() { return {...(saved.layout || {}),...(drafts.layout || {})}; }
+  function hiddenSections() { return Studio.pageHidden(source, layoutValues().hidden ?? ""); }
+  function layoutChanged() { return Object.keys(drafts.layout || {}).length>0; }
+  function stageLayoutHidden(ids) {
+    const draft=drafts.layout ||= {};
+    const stored=saved.layout?.hidden ?? "";
+    const next=[...new Set(ids.filter(id=>id && id!=="home"))].join(",");
+    if (next===stored) delete draft.hidden; else draft.hidden=next;
+    if (!Object.keys(draft).length) delete drafts.layout;
+    status.textContent=layoutChanged() || Object.keys(drafts[section] || {}).length?"Unpublished changes in this section.":"Section matches the published version.";
+    publishState();sendPreview("hidden");
+  }
+  function toggleSection(id,enabled) {
+    if(!source || id==="home" || busy) return;
+    const hidden=hiddenSections().filter(item=>item!==id);
+    if(!enabled) hidden.push(id);
+    stageLayoutHidden(hidden);
+    render();
+  }
+  function sectionToggle(id) {
+    const wrap=make("label");wrap.className="section-toggle";
+    const input=make("input");input.type="checkbox";input.checked=!hiddenSections().includes(id);
+    input.disabled=id==="home" || busy;
+    input.onchange=()=>toggleSection(id,input.checked);
+    wrap.append(input,make("span",id==="home"?"Always on":input.checked?"On":"Off"));
+    wrap.title=id==="home"?"Homepage hero stays visible":(input.checked?"Turn this section off":"Turn this section on");
+    return wrap;
+  }
   function publishState() {
-    $("publish").disabled=busy || (!Object.keys(drafts[section] || {}).length && !teamFormChanged());
+    $("publish").disabled=busy || (!Object.keys(drafts[section] || {}).length && !teamFormChanged() && !layoutChanged());
     if($("add-invitation")) $("add-invitation").disabled=busy;
     $("sections").inert=busy; $("tabs").inert=busy; $("fields").inert=busy;
+    if($("section-toggle")) $("section-toggle").hidden=!(source && currentOrder().includes(section));
   }
   function stage(field,value) {
     const draft=drafts[section] ||= {};
@@ -53,6 +82,7 @@
       const button=make("button");
       if(number) button.append(make("small",number));
       button.append(document.createTextNode(label));
+      if(number && hiddenSections().includes(key)) button.append(make("em","Off"));
       button.setAttribute("aria-current",String(key===section));
       if(number) {
         button.draggable=true;
@@ -80,7 +110,7 @@
     const ids=currentOrder();
     const list=make("ol");list.className="order-list";
     ids.forEach((id,index)=>{
-      const row=make("li");row.append(make("span",Studio.names[id]));
+      const row=make("li");row.append(make("span",Studio.names[id]),sectionToggle(id));
       for(const [step,label] of [[-1,"Move up"],[1,"Move down"]]) {
         const button=make("button",step<0?"↑":"↓");
         button.setAttribute("aria-label",label+" / "+Studio.names[id]);
@@ -437,11 +467,17 @@
     if (!groups.includes(category)) category=groups[0];
     $("section-name").textContent=Studio.names[section];navigation();$("tabs").replaceChildren();
     $("add-invitation").hidden=!(section==="designs" && category==="Invitations");
+    const toggleHost=$("section-toggle");
+    if(toggleHost) {
+      toggleHost.replaceChildren();
+      if(currentOrder().includes(section)) toggleHost.append(sectionToggle(section));
+      toggleHost.hidden=!currentOrder().includes(section);
+    }
     for (const group of groups) {
       const button=make("button",group);button.setAttribute("aria-pressed",String(group===category));
       button.onclick=()=>{category=group;render();};$("tabs").append(button);
     }
-    status.textContent=Object.keys(drafts[section] || {}).length?"Unpublished changes in this section.":"";
+    status.textContent=Object.keys(drafts[section] || {}).length || layoutChanged()?"Unpublished changes in this section.":"";
     renderFields();sendPreview();
   }
   $("manage-order").onclick=()=>{if(!busy){section="layout";category="Layout";render();}};
@@ -515,6 +551,23 @@
     }
   }
   $("publish").onclick=()=>publishSection();
+  async function publishLayoutDraft() {
+    const edits={...(drafts.layout || {})};
+    if(!Object.keys(edits).length) return;
+    const url=Studio.database+"/layout.json?auth="+encodeURIComponent(await token());
+    const latest=await request(url,{headers:{"X-Firebase-ETag":"true"},cache:"no-store"});
+    const current=(await json(latest)) || {};
+    const conflict=Object.keys(edits).some(key=>(current[key]??null)!==(saved.layout?.[key]??null) && (current[key]??null)!==edits[key]);
+    if (conflict) {
+      saved.layout=current;render();
+      throw Error("Another editor changed the page layout. Review your draft before publishing over the newer values.");
+    }
+    const merged={...current,...edits};
+    for (const key of Object.keys(merged)) if (merged[key]===null) delete merged[key];
+    const write=await request(url,{method:"PUT",headers:{"Content-Type":"application/json","if-match":latest.headers.get("ETag")},body:JSON.stringify(Object.keys(merged).length?merged:null)});
+    if (write.status===412) throw Error("The page layout changed during publishing. Try again to review the latest version.");
+    await json(write);saved.layout=merged;delete drafts.layout;
+  }
   async function publishSection(keys) {
     if(busy) return;
     try {
@@ -537,7 +590,7 @@
     }
     const pending=drafts[section] || {};
     const edits=Object.fromEntries(Object.entries(pending).filter(([key])=>!keys || keys.includes(key)));
-    if(!Object.keys(edits).length) {status.textContent="Already saved.";return;}
+    if(!Object.keys(edits).length && !(section!=="layout" && layoutChanged())) {status.textContent="Already saved.";return;}
     if(section==="designs") {
       const values=sectionValues();
       for(const [key,value] of Object.entries(values)) {
@@ -556,21 +609,24 @@
     }
     busy=true;publishState();$("signout").disabled=true;$("publish").textContent="Publishing…";$("publish").setAttribute("aria-busy","true");status.textContent="Saving this section to Firebase…";
     try {
-      const url=Studio.database+"/"+section+".json?auth="+encodeURIComponent(await token());
-      const latest=await request(url,{headers:{"X-Firebase-ETag":"true"},cache:"no-store"});
-      const current=(await json(latest)) || {};
-      const conflict=Object.keys(edits).some(key=>(current[key]??null)!==(saved[section]?.[key]??null) && (current[key]??null)!==edits[key]);
-      if (conflict) {
-        saved[section]=current;render();
-        throw Error("Another editor changed this section. Review your draft before publishing over the newer values.");
+      if(Object.keys(edits).length) {
+        const url=Studio.database+"/"+section+".json?auth="+encodeURIComponent(await token());
+        const latest=await request(url,{headers:{"X-Firebase-ETag":"true"},cache:"no-store"});
+        const current=(await json(latest)) || {};
+        const conflict=Object.keys(edits).some(key=>(current[key]??null)!==(saved[section]?.[key]??null) && (current[key]??null)!==edits[key]);
+        if (conflict) {
+          saved[section]=current;render();
+          throw Error("Another editor changed this section. Review your draft before publishing over the newer values.");
+        }
+        const merged={...current,...edits};
+        for (const key of Object.keys(merged)) if (merged[key]===null) delete merged[key];
+        const write=await request(url,{method:"PUT",headers:{"Content-Type":"application/json","if-match":latest.headers.get("ETag")},body:JSON.stringify(Object.keys(merged).length?merged:null)});
+        if (write.status===412) throw Error("The section changed during publishing. Try again to review the latest version.");
+        await json(write);saved[section]=merged;
+        for(const key of Object.keys(edits)) delete pending[key];
+        if(!Object.keys(pending).length) delete drafts[section];
       }
-      const merged={...current,...edits};
-      for (const key of Object.keys(merged)) if (merged[key]===null) delete merged[key];
-      const write=await request(url,{method:"PUT",headers:{"Content-Type":"application/json","if-match":latest.headers.get("ETag")},body:JSON.stringify(Object.keys(merged).length?merged:null)});
-      if (write.status===412) throw Error("The section changed during publishing. Try again to review the latest version.");
-      await json(write);saved[section]=merged;
-      for(const key of Object.keys(edits)) delete pending[key];
-      if(!Object.keys(pending).length) delete drafts[section];
+      if(section!=="layout" && layoutChanged()) await publishLayoutDraft();
       render();status.textContent=keys?"Invitation saved. The website is updating live.":"Published. The website is updating live.";
     } catch(error){status.textContent=error.message;}
     finally{busy=false;publishState();$("signout").disabled=false;
