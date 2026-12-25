@@ -55,8 +55,35 @@
     wrap.title=id==="home"?"Homepage hero stays visible":(input.checked?"Turn this section off":"Turn this section on");
     return wrap;
   }
+  function friendlyError(error) {
+    const message=String(error?.message || error || "Something went wrong. Try again.");
+    if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|CREDENTIAL_TOO_OLD/i.test(message)) return "Your session expired. Sign in again, then publish.";
+    if(/Permission denied|permission_denied/i.test(message)) return "Publishing was blocked. Sign in again and try.";
+    if(/Failed to fetch|NetworkError|Load failed/i.test(message)) return "Could not reach the server. Check your connection and try again.";
+    return message;
+  }
+  function showToast(message,type="success") {
+    const stack=$("toast-stack");
+    if(!stack || !message) return;
+    const toast=make("div",message);
+    toast.className="toast toast-"+type;
+    toast.setAttribute("role",type==="error"?"alert":"status");
+    stack.append(toast);
+    setTimeout(()=>toast.classList.add("toast-out"),4600);
+    setTimeout(()=>toast.remove(),5000);
+  }
+  function setAdminBusy(on,label="Publishing changes…") {
+    const loader=$("admin-loader");
+    if(loader) {
+      loader.hidden=!on;
+      $("admin-loader-text").textContent=label;
+    }
+    document.body.toggleAttribute("data-admin-busy",on);
+  }
   function publishState() {
-    $("publish").disabled=busy || (!Object.keys(drafts[section] || {}).length && !teamFormChanged() && !layoutChanged());
+    const canPublish=Object.keys(drafts[section] || {}).length || teamFormChanged() || layoutChanged();
+    $("publish").disabled=busy || !canPublish;
+    $("publish").classList.toggle("is-busy",busy);
     if($("add-invitation")) $("add-invitation").disabled=busy;
     $("sections").inert=busy; $("tabs").inert=busy; $("fields").inert=busy;
     if($("section-toggle")) $("section-toggle").hidden=!(source && currentOrder().includes(section));
@@ -254,10 +281,15 @@
       picker.onchange=async()=>{
         if (!picker.files.length) return;
         card.classList.add("uploading");card.setAttribute("aria-busy","true");
-        busy=true;publishState();status.textContent="Uploading to Cloudinary…";
-        try { const url=await upload(picker.files[0]);input.value=url;thumbnail.src=url;stage(field,url); }
-        catch(error){status.textContent=error.message;}
-        finally { card.classList.remove("uploading");card.removeAttribute("aria-busy");busy=false;publishState(); }
+        busy=true;publishState();status.textContent="Uploading to Cloudinary…";setAdminBusy(true,"Uploading photo…");
+        try {
+          const url=await upload(picker.files[0]);
+          input.value=url;thumbnail.src=url;stage(field,url);
+          status.textContent="Photo uploaded. Publish this section to sync the website.";
+          showToast(status.textContent,"success");
+        }
+        catch(error){const message=friendlyError(error);status.textContent=message;showToast(message,"error");}
+        finally { card.classList.remove("uploading");card.removeAttribute("aria-busy");busy=false;publishState();setAdminBusy(false); }
       };
     }
     return card;
@@ -335,7 +367,7 @@
       const label=make("label","Upload portrait"),picker=make("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";
       picker.onchange=async()=>{
         if(!picker.files.length) return;
-        busy=true;publishState();status.textContent="Uploading portrait...";
+        busy=true;publishState();status.textContent="Uploading portrait...";setAdminBusy(true,"Uploading portrait…");
         try {
           const uploaded=await upload(picker.files[0]);
           const latest=collectMembersFromForm();
@@ -343,9 +375,10 @@
           stage(field,JSON.stringify(latest));
           renderFields();
           status.textContent="Portrait uploaded. Publish this section to sync the website.";
+          showToast(status.textContent,"success");
         }
-        catch(error){status.textContent=error.message;}
-        finally{busy=false;publishState();}
+        catch(error){const message=friendlyError(error);status.textContent=message;showToast(message,"error");}
+        finally{busy=false;publishState();setAdminBusy(false);}
       };
       const remove=make("button","Remove member");
       remove.type="button";
@@ -527,7 +560,7 @@
         sendPreview();
       });
     } catch(error) {
-      message.textContent=/INVALID_(LOGIN_CREDENTIALS|PASSWORD)|EMAIL_NOT_FOUND/.test(error.message)?"Check your username and password.":error.message;
+      message.textContent=/INVALID_(LOGIN_CREDENTIALS|PASSWORD)|EMAIL_NOT_FOUND/.test(error.message)?"Check your username and password.":friendlyError(error);
     } finally {submit.disabled=false;submit.removeAttribute("aria-busy");submit.textContent="Sign in";}
   };
   async function token() {
@@ -580,34 +613,35 @@
         const card=$("fields").querySelectorAll(".member-card")[missing];
         card?.querySelector('[data-member="name"]')?.focus();
         status.textContent="Add a name for "+(card?.querySelector("strong")?.textContent || "each team member")+" before publishing.";
+        showToast(status.textContent,"error");
         return;
       }
       const members=preparedMembers(formMembers);
-      if(members.some(member=>member.image && !Studio.valid("image",member.image))) {category="Members";render();status.textContent="Check the portrait address for each team member.";return;}
+      if(members.some(member=>member.image && !Studio.valid("image",member.image))) {category="Members";render();status.textContent="Check the portrait address for each team member.";showToast(status.textContent,"error");return;}
       const packed=JSON.stringify(members);
-      if(!Studio.valid("members",packed)) {category="Members";render();status.textContent="Team members could not be saved. Shorten the list or image addresses.";return;}
+      if(!Studio.valid("members",packed)) {category="Members";render();status.textContent="Team members could not be saved. Shorten the list or image addresses.";showToast(status.textContent,"error");return;}
       if((sectionValues().members ?? "[]")!==packed) stage(fields.find(f=>f.key==="members") || {key:"members",value:"[]"}, packed);
     }
     const pending=drafts[section] || {};
     const edits=Object.fromEntries(Object.entries(pending).filter(([key])=>!keys || keys.includes(key)));
-    if(!Object.keys(edits).length && !(section!=="layout" && layoutChanged())) {status.textContent="Already saved.";return;}
+    if(!Object.keys(edits).length && !(section!=="layout" && layoutChanged())) {status.textContent="Already saved.";showToast("Already saved.","success");return;}
     if(section==="designs") {
       const values=sectionValues();
       for(const [key,value] of Object.entries(values)) {
         if(keys && !keys.includes(key)) continue;
-        if(key.startsWith("price_") && value && !Studio.valid("price",value)) {showInvitationError(key.slice(6),"Enter a rupee amount with up to two decimal places.");return;}
+        if(key.startsWith("price_") && value && !Studio.valid("price",value)) {showInvitationError(key.slice(6),"Enter a rupee amount with up to two decimal places.");showToast("Enter a rupee amount with up to two decimal places.","error");return;}
         if(key.startsWith("invite_") && key.endsWith("_name") && value!=null &&
           (!value.trim() || !Studio.valid("image",values[key.slice(0,-5)+"_image"]))) {
-          showInvitationError(key.slice(7,-5),"Add a design name and upload a cover image before saving.");return;
+          showInvitationError(key.slice(7,-5),"Add a design name and upload a cover image before saving.");showToast("Add a design name and upload a cover image before saving.","error");return;
         }
       }
     }
     for (const f of fields) {
       if (edits[f.key]!=null && edits[f.key]!==f.value && !Studio.valid(f.type,edits[f.key])) {
-        category=f.group;render();status.textContent="Check the value for "+f.label+".";document.getElementById("field-"+f.key)?.focus();return;
+        category=f.group;render();status.textContent="Check the value for "+f.label+".";showToast(status.textContent,"error");document.getElementById("field-"+f.key)?.focus();return;
       }
     }
-    busy=true;publishState();$("signout").disabled=true;$("publish").textContent="Publishing…";$("publish").setAttribute("aria-busy","true");status.textContent="Saving this section to Firebase…";
+    busy=true;publishState();$("signout").disabled=true;$("publish").textContent="Publishing…";$("publish").setAttribute("aria-busy","true");status.textContent="Saving this section to Firebase…";setAdminBusy(true,"Publishing changes…");
     try {
       if(Object.keys(edits).length) {
         const url=Studio.database+"/"+section+".json?auth="+encodeURIComponent(await token());
@@ -627,11 +661,16 @@
         if(!Object.keys(pending).length) delete drafts[section];
       }
       if(section!=="layout" && layoutChanged()) await publishLayoutDraft();
-      render();status.textContent=keys?"Invitation saved. The website is updating live.":"Published. The website is updating live.";
-    } catch(error){status.textContent=error.message;}
-    finally{busy=false;publishState();$("signout").disabled=false;
-      $("publish").textContent="Publish section";$("publish").removeAttribute("aria-busy");}
-    } catch(error) { status.textContent=error.message || "This section could not be published."; }
+      render();
+      const success=keys?"Invitation saved. The website is updating live.":"Published successfully. The website is updating live.";
+      status.textContent=success;showToast(success,"success");
+    } catch(error){
+      const message=friendlyError(error) || "This section could not be published.";
+      status.textContent=message;showToast(message,"error");
+    }
+    finally{busy=false;publishState();$("signout").disabled=false;setAdminBusy(false);
+      $("publish").textContent="Publish section";$("publish").removeAttribute("aria-busy");$("publish").classList.remove("is-busy");}
+    } catch(error) { const message=friendlyError(error) || "This section could not be published."; status.textContent=message; showToast(message,"error"); setAdminBusy(false); }
   };
   function showInvitationError(id,message) {
     category="Invitations";render();

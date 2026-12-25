@@ -17,6 +17,19 @@ nav button small {display:block;font-size:.67rem;color:#bbcabf;letter-spacing:.0
 .failed .loading-track {display:none}
 button[aria-busy=true] {display:inline-flex;align-items:center;justify-content:center;gap:9px;opacity:1;cursor:progress}
 button[aria-busy=true]::before,.uploading .upload-label::before {content:"";display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:load-spin .8s linear infinite}
+#publish:disabled {opacity:1;background:#8aa090;border-color:#8aa090;color:#fff}
+#publish.is-busy,#publish[aria-busy=true],#publish[aria-busy=true]:disabled {opacity:1;background:var(--green);border-color:var(--green);color:#fff;cursor:progress}
+#admin-loader {position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#13221bc7;color:#f7f4e9}
+#admin-loader[hidden] {display:none!important}
+.loader-spin {width:42px;height:42px;border:3px solid #d7c39a55;border-top-color:#e6bf80;border-radius:50%;animation:load-spin .8s linear infinite}
+#admin-loader p {font-size:.95rem;font-weight:650}
+#toast-stack {position:fixed;right:18px;bottom:18px;z-index:50;display:grid;gap:10px;width:min(360px,calc(100vw - 28px))}
+.toast {padding:13px 15px;border-radius:10px;box-shadow:0 12px 28px #13221b33;color:#fff;font-size:.9rem;font-weight:650;line-height:1.35;animation:toast-in .22s ease}
+.toast-success {background:#234537}
+.toast-error {background:#8d2f2f}
+.toast-out {opacity:0;transform:translateY(8px);transition:opacity .28s,transform .28s}
+@keyframes toast-in {from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.loader-spin,.toast{animation:none}}
 .uploading {border-color:#839782;background:#f2f5ef;cursor:progress}
 @keyframes load-sweep {from {transform:translateX(-100%)} to {transform:translateX(200%)}}
 @keyframes load-spin {to {transform:rotate(1turn)}}

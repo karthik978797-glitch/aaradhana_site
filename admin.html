@@ -7,8 +7,9 @@
   <link rel="icon" href="/favicon.ico?v=premium-black-gold-4" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png?v=premium-black-gold-4">
   <link rel="icon" type="image/png" sizes="512x512" href="/assets/favicon-512.png?v=premium-black-gold-4">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=premium-black-gold-4"><link rel="stylesheet" href="admin.css">
-  <script src="studio-data.js" defer></script><script src="studio-content.js" defer></script><script src="admin.js" defer></script>
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=premium-black-gold-4">
+  <link rel="stylesheet" href="admin.css?v=publish-feedback">
+  <script src="studio-data.js" defer></script><script src="studio-content.js" defer></script><script src="admin.js?v=publish-feedback" defer></script>
 </head>
 <body>
   <main id="gate">
@@ -26,8 +27,13 @@
       <nav id="sections" aria-label="Website sections"></nav>
       <button id="signout">Sign out</button>
     </aside>
+    <div id="admin-loader" hidden>
+      <span class="loader-spin" aria-hidden="true"></span>
+      <p id="admin-loader-text">Publishing changes…</p>
+    </div>
+    <div id="toast-stack" aria-live="polite" aria-relevant="additions"></div>
     <div class="desk"><header><div><p class="kicker">Website editor</p><h1 id="section-name"></h1></div><a href="./" target="_blank" rel="noopener">View website ↗</a></header>
-      <div class="toolbar"><div id="tabs" aria-label="Editing categories"></div><div class="actions"><div id="section-toggle" hidden></div><button type="button" id="add-invitation" hidden>Add invitation</button><button id="publish" class="primary">Publish section</button></div></div>
+      <div class="toolbar"><div id="tabs" aria-label="Editing categories"></div><div class="actions"><div id="section-toggle" hidden></div><button type="button" id="add-invitation" hidden>Add invitation</button><button type="button" id="publish" class="primary">Publish section</button></div></div>
       <p id="status" role="status"></p>
       <div class="edit-layout"><div id="fields"></div><section class="live-panel" aria-label="Live preview"><header><div><h2>Live preview</h2><small>Double-tap text to edit</small></div><label class="edit-labels"><input id="edit-labels" type="checkbox">Edit button text</label><button id="expand" type="button">Expand</button></header><div class="preview-stage"><iframe title="Live section preview"></iframe><div class="preview-mask" id="preview-mask">
         <img src="assets/aaradhana-gold.png" alt="" width="750" height="148">
