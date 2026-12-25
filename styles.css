@@ -891,3 +891,4 @@ body[data-preview-section="studio-intro"] #studio-intro .intro-lockup, body[data
 .wedding-prints figure {margin:0}.wedding-prints img,.team-grid img {width:100%;aspect-ratio:4/5;display:block;object-fit:cover;border-radius:4px}
 .wedding-prints figcaption,.team-grid h3 {margin-top:.8rem}.team-grid article {max-width:380px}.team-section[hidden]{display:none}
 body[data-preview-section="team"] .team-section[hidden]{display:block}
+.invitation-price {display:block;color:var(--gold);font:600 .85rem/1.4 var(--sans);margin:.25rem 0}.stellar-card .invitation-price {font-size:10px}

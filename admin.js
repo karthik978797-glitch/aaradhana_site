@@ -56,7 +56,7 @@
         button.ondragover=event=>{if(draggedSection)event.preventDefault();};
         button.ondrop=event=>{event.preventDefault();if(draggedSection) moveSection(draggedSection,key);draggedSection=null;};
       }
-      button.onclick=()=>{section=key;category=key==="home"?"Slides":key==="team"?"Members":"Content";render();};
+      button.onclick=()=>{section=key;category=key==="home"?"Slides":key==="team"?"Members":key==="designs"?"Invitations":"Content";render();};
       $("sections").append(button);
     }
   }
@@ -139,9 +139,10 @@
     if (field.type==="color") input.type="color";
     input.value=value || (field.type==="color"?"#ffffff":"");
     input.maxLength=8000;
+    if(field.type==="price"){input.inputMode="decimal";input.placeholder="Price on request";}
     let thumbnail;
     if (field.type==="image") {
-      thumbnail=make("img");thumbnail.alt="Current image";thumbnail.loading="lazy";thumbnail.src=value;card.append(thumbnail);
+      thumbnail=make("img");thumbnail.alt="Current image";thumbnail.loading="lazy";if(value) thumbnail.src=value;card.append(thumbnail);
     }
     input.oninput=()=>{
       stage(field,input.value);
@@ -195,9 +196,47 @@
     add.onclick=()=>{members.push({name:"",role:"",image:""});save();renderFields();$("fields").querySelectorAll('input:not([type=file])')[members.length*2-2]?.focus();};
     box.append(add);return box;
   }
+  function invitationControls(values) {
+    const box=make("div"), add=make("button","Add invitation");
+    box.append(add);
+    const extra=(key,label,type="text")=>({key,label,type,value:""});
+    const originals=[...source.querySelectorAll(".design-grid [data-design]")];
+    const items=originals.map(button=>{
+      const title=fields.find(f=>f.element===button && f.textNode);
+      const image=fields.find(f=>f.element===button.querySelector("img") && f.type==="image");
+      return {id:button.dataset.design,title,image,custom:false};
+    });
+    for(const key of Object.keys(values).filter(k=>/^invite_[\w-]+_name$/.test(k) && values[k]!=null).sort()) {
+      const id=key.slice(7,-5);
+      items.push({id,title:extra(key,"Design name"),image:extra("invite_"+id+"_image","Cover image","image"),custom:true});
+    }
+    for(const item of items) {
+      const details=make("details"),summary=make("summary",values[item.title.key] || item.title.value || "New invitation");
+      details.className="extra-fields";details.dataset.invite=item.id;details.append(summary);
+      const title=control({...item.title,label:"Design name"},values);
+      title.querySelector("input,textarea").addEventListener("input",e=>{summary.textContent=e.target.value || "New invitation";});
+      const price=control(extra("price_"+item.id,"Price in rupees","price"),values);
+      details.append(title,control({...item.image,label:"Cover image"},values),price);
+      if(item.custom) {
+        const remove=make("button","Remove invitation");
+        remove.onclick=()=>{for(const key of [item.title.key,item.image.key,"price_"+item.id]) stage({key,value:null},null);renderFields();};
+        details.append(remove);
+      }
+      box.append(details);
+    }
+    add.onclick=()=>{
+      const id=crypto.randomUUID();
+      stage(extra("invite_"+id+"_name","Design name"),"New invitation");
+      renderFields();
+      const details=$("fields").querySelector('[data-invite="'+id+'"]');
+      details.open=true;details.querySelector("input").select();
+    };
+    return box;
+  }
   function renderFields() {
     const visible=fields.filter(f=>f.group===category);
     const values=sectionValues();
+    if(category==="Invitations") { $("fields").replaceChildren(invitationControls(values));publishState();return; }
     if(category==="Members") { $("fields").replaceChildren(memberControls(visible[0],values));publishState();return; }
     if(category==="Slides" || category==="Layout") {
       $("fields").replaceChildren(category==="Slides"?slideControls(values):orderControls());publishState();return;
@@ -214,6 +253,7 @@
   function render() {
     fields=Studio.fields(source,section,window.studioData);
     const groups=["Members","Slides","Layout","Content","Media","Links","Appearance"].filter(g=>fields.some(f=>f.group===g));
+    if(section==="designs") groups.unshift("Invitations");
     if (!groups.includes(category)) category=groups[0];
     $("section-name").textContent=Studio.names[section];navigation();$("tabs").replaceChildren();
     for (const group of groups) {
@@ -281,6 +321,16 @@
   }
   $("publish").onclick=async()=>{
     const edits=drafts[section] || {};
+    if(section==="designs") {
+      const values=sectionValues();
+      for(const [key,value] of Object.entries(values)) {
+        if(key.startsWith("price_") && value && !Studio.valid("price",value)) {status.textContent="Enter a rupee amount with up to two decimal places.";return;}
+        if(key.startsWith("invite_") && key.endsWith("_name") && value!=null &&
+          (!value.trim() || !Studio.valid("image",values[key.slice(0,-5)+"_image"]))) {
+          status.textContent="Each new invitation needs a design name and a cover image.";return;
+        }
+      }
+    }
     for (const f of fields) {
       if (edits[f.key]!=null && edits[f.key]!==f.value && !Studio.valid(f.type,edits[f.key])) {
         category=f.group;render();status.textContent="Check the value for "+f.label+".";document.getElementById("field-"+f.key)?.focus();return;

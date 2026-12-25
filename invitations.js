@@ -19,11 +19,12 @@
     button, id: button.dataset.design, title: button.textContent.trim(),
     src: button.querySelector("img").getAttribute("src")
   }));
+  const originalCount=cards.length;
   const storageKey = "aaradhana.invitation-favourites";
   const saved = new Set();
   try {
     const ids = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    if (Array.isArray(ids)) cards.forEach(({ id }) => { if (ids.includes(id)) saved.add(id); });
+    if (Array.isArray(ids)) ids.forEach(id=>saved.add(id));
   } catch { /* Keep the selection in memory when storage is unavailable. */ }
 
   let mode = "orbit", selected, visible = false, paused = false;
@@ -32,8 +33,9 @@
   const activeCard = () => cards[(Math.round(position) % cards.length + cards.length) % cards.length];
 
   function updateSaved() {
-    find('[data-mode="saved"] span').textContent = "Saved (" + saved.size + ")";
-    grid.querySelector("p").hidden = mode !== "saved" || saved.size > 0;
+    const savedCount=cards.filter(card=>saved.has(card.id)).length;
+    find('[data-mode="saved"] span').textContent = "Saved (" + savedCount + ")";
+    grid.querySelector("p").hidden = mode !== "saved" || savedCount > 0;
     cards.forEach(card => card.button.hidden = mode === "saved" && !saved.has(card.id));
     if (selected) save.setAttribute("aria-pressed", saved.has(selected.id));
   }
@@ -43,6 +45,7 @@
     cover.src = card.src;
     cover.alt = card.title + " invitation cover";
     find("#design-name").textContent = card.title;
+    find("#design-price").textContent=card.price;
     download.href = window.previewImages?.[card.src] || card.src;
     download.download = card.id + ".webp";
     updateSaved();
@@ -92,7 +95,8 @@
     schedule();
   }
   modes.forEach(button => button.onclick = () => setMode(button.dataset.mode));
-  cards.forEach(card => {
+  function mount(card) {
+    card.gridPrice=document.createElement("small");card.gridPrice.className="invitation-price";card.button.append(card.gridPrice);
     card.button.onclick = () => showCard(card);
     const holder = document.createElement("div");
     const button = document.createElement("button");
@@ -112,18 +116,41 @@
     holder.hidden = true;
     layer.append(holder);
     card.holder = holder;
-  });
-
-  window.addEventListener("studio-change", ({detail}) => {
-    if (!detail.includes("designs")) return;
-    for (const card of cards) {
-      card.title=card.button.textContent.trim();
-      card.src=card.button.querySelector("img").getAttribute("src");
-      card.holder.querySelector("img").src=card.src;
-      card.holder.querySelector("span").textContent=card.title;
+    card.orbitPrice=document.createElement("small");card.orbitPrice.className="invitation-price";button.append(card.orbitPrice);
+  }
+  cards.forEach(mount);
+  const currency=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:0,maximumFractionDigits:2});
+  const decimalCurrency=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2});
+  function refreshCards() {
+    const values=window.studioData.invitationEntries || {};
+    const selectedId=selected?.id;
+    for(const card of cards.splice(originalCount)) {card.button.remove();card.holder.remove();}
+    for(const key of Object.keys(values).sort()) {
+      if(!key.startsWith("invite_") || !key.endsWith("_name") || !values[key]) continue;
+      const id=key.slice(7,-5),src=values["invite_"+id+"_image"];
+      if(!Studio.valid("image",src)) continue;
+      const button=document.createElement("button");button.type="button";button.dataset.design=id;
+      const img=new Image();img.loading="lazy";img.alt="";img.src=src;
+      button.append(img,document.createTextNode(values[key]));grid.append(button);
+      const card={button,id,src,title:values[key]};cards.push(card);mount(card);
     }
-    if (modal.open && selected) showCard(selected);
-    schedule();
+    for(const card of cards) {
+      card.title=[...card.button.childNodes].filter(node=>node.nodeType===3).map(node=>node.data).join("").trim();
+      card.src=card.button.querySelector("img").getAttribute("src");
+      const amount=values["price_"+card.id];
+      card.price=amount && Studio.valid("price",amount)?(Number.isInteger(Number(amount))?currency:decimalCurrency).format(Number(amount)):"Price on request";
+      card.gridPrice.textContent=card.orbitPrice.textContent=card.price;
+      card.holder.querySelector("img").src=card.src;card.holder.querySelector("span").textContent=card.title;
+    }
+    if(modal.open) {
+      const updated=cards.find(card=>card.id===selectedId);
+      if(updated) showCard(updated);else modal.close();
+    }
+    updateSaved();
+  }
+  refreshCards();
+  window.addEventListener("studio-change",({detail})=>{
+    if(detail.includes("designs")) {refreshCards();schedule();}
   });
 
   // Draw a slowly turning wire globe behind the projected invitation covers.
@@ -196,7 +223,11 @@
     const focus = height / (2 * Math.tan(21 * Math.PI / 180));
     const distance = (width < 560 ? 18.5 : 17.6) - zoom;
     cards.forEach(({ holder }, i) => {
-      const theta = (i - position) * tau / cards.length;
+      const slots=Math.min(12,cards.length);
+      const centre=((position%cards.length)+cards.length)%cards.length;
+      const offset=((i-centre+cards.length*1.5)%cards.length)-cards.length/2;
+      if(Math.abs(offset)>slots/2) {holder.hidden=true;return;}
+      const theta=offset*tau/slots;
       const depth = Math.cos(theta);
       holder.hidden = depth < -.22;
       if (holder.hidden) return;
@@ -209,7 +240,7 @@
       holder.style.transform = "translate(-50%, -50%) translate3d(" + x + "px," + y + "px,0) scale(" + scale * .025 + ")";
       holder.firstChild.style.pointerEvents = depth > .15 ? "auto" : "none";
     });
-    const label = activeCard().title + " ↗";
+    const label = activeCard().title + " \u00b7 " + activeCard().price + " ↗";
     if (current.textContent !== label) current.textContent = label;
     if (!paused || target !== null) frame = requestAnimationFrame(render);
   }

@@ -25,6 +25,7 @@ window.Studio = (() => {
     }
     if (type === "link") return /^(#[\w-]+|https:\/\/[^\s\\]+|tel:\+?[\d ()-]+|mailto:[^\s]+)$/i.test(value);
     if (type === "color") return /^#[0-9a-f]{6}$/i.test(value);
+    if (type === "price") return value==="" || /^\d{1,12}(?:\.\d{1,2})?$/.test(value);
     if (type === "count") return /^[1-5]$/.test(value);
     if (type === "font") return fonts.includes(value);
     return true;
@@ -189,6 +190,7 @@ window.Studio = (() => {
   function bind(doc,catalog) {
     const sections=Object.entries(names).map(([key])=>[key,fields(doc,key,catalog)]);
     const last=new Map();
+    let lastInvitations="{}";
     function apply(snapshot) {
       const changed=[];
       for (const [section,items] of sections) {
@@ -201,6 +203,12 @@ window.Studio = (() => {
           field.apply(value); last.set(id,value);
           if (!changed.includes(section)) changed.push(section);
         }
+      }
+      const entries=Object.fromEntries(Object.entries(snapshot?.designs || {}).filter(([key])=>key.startsWith("invite_") || key.startsWith("price_")));
+      const signature=JSON.stringify(entries);
+      if(signature!==lastInvitations) {
+        lastInvitations=signature;catalog.invitationEntries=entries;
+        if(!changed.includes("designs")) changed.push("designs");
       }
       return changed;
     }
